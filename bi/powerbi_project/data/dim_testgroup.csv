@@ -1,0 +1,4 @@
+group_sk,testgroup_code,group_name,group_role
+-1,unknown,Không xác định,Unknown
+1,a,Nhóm A (Đối chứng),Control
+2,b,Nhóm B (Thử nghiệm),Treatment

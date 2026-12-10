@@ -1,0 +1,199 @@
+/// Experiment fact table at 1 row per unique user_id (404,770 rows)
+table fact_ab_experiment
+	lineageTag: d5e05dca-ccd6-4b9f-ad20-00340b2df47b
+
+	measure 'Total Users' = COUNTROWS('fact_ab_experiment')
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 33de10a4-9308-413f-95e8-38347e2cd29c
+
+	measure 'Paying Users' = SUM('fact_ab_experiment'[is_payer])
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 594db52b-fbe1-40ae-b940-04979a050021
+
+	measure 'Whale Users' = SUM('fact_ab_experiment'[is_whale])
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 9e4131ae-5ee3-46ef-8b34-2fa5fd2eba4c
+
+	measure 'Standard Paying Users' = [Paying Users] - [Whale Users]
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 688bca23-8190-4e91-a7ef-d8a46ac48fe0
+
+	measure 'Conversion Rate' = DIVIDE([Paying Users], [Total Users], 0)
+		formatString: 0.00%
+		displayFolder: 01 Core KPIs
+		lineageTag: 8cae328a-5181-4a1f-846d-9a8603067b16
+
+	measure 'Total Revenue' = SUM('fact_ab_experiment'[revenue])
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 4f2c968f-fb4e-4757-8f4f-10fcba7aa3f9
+
+	measure ARPU = DIVIDE([Total Revenue], [Total Users], 0)
+		formatString: #,##0.00
+		displayFolder: 01 Core KPIs
+		lineageTag: abf51213-f891-4ad4-942c-e1b790e8fe3a
+
+	measure ARPPU = DIVIDE([Total Revenue], [Paying Users], 0)
+		formatString: #,##0.00
+		displayFolder: 01 Core KPIs
+		lineageTag: 2e8758d8-797e-41d5-9744-8cfef843647f
+
+	measure 'Revenue Share %' = DIVIDE([Total Revenue], CALCULATE([Total Revenue], ALLSELECTED('fact_ab_experiment')), 0)
+		formatString: 0.0%
+		displayFolder: 01 Core KPIs
+		lineageTag: d0c79b45-d189-495f-a846-c038ae0180b8
+
+	measure 'Revenue (Excl. Whales)' = SUM('fact_ab_experiment'[revenue_excl_whale])
+		formatString: #,##0
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: a871dbc3-4bb0-4f81-a377-e25fdc1c2327
+
+	measure 'Users (Excl. Whales)' = [Total Users] - [Whale Users]
+		formatString: #,##0
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: c89c624f-e71d-4163-87ab-2c1ca985150d
+
+	measure 'ARPU (Excl. Whales)' = DIVIDE([Revenue (Excl. Whales)], [Users (Excl. Whales)], 0)
+		formatString: #,##0.00
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: c88368ec-f38a-4edf-9882-8b7368b7ee68
+
+	measure 'ARPPU (Excl. Whales)' = DIVIDE([Revenue (Excl. Whales)], [Standard Paying Users], 0)
+		formatString: #,##0.00
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: ba1aa27b-e51b-48da-b90a-5aeea777ebbc
+
+	measure 'Conversion Rate (Excl. Whales)' = DIVIDE([Standard Paying Users], [Users (Excl. Whales)], 0)
+		formatString: 0.00%
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 56a7dc1b-3b2c-417c-bd1d-df57ca8dd1b0
+
+	measure 'Group A Revenue' = CALCULATE([Total Revenue], 'dim_testgroup'[testgroup_code] = "a")
+		formatString: #,##0
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 0dacb33b-a02b-407f-bcc4-3a1d7033315c
+
+	measure 'Group B Revenue' = CALCULATE([Total Revenue], 'dim_testgroup'[testgroup_code] = "b")
+		formatString: #,##0
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: a688160b-bfa4-40eb-a08c-3922faeba651
+
+	measure 'Group A ARPU' = CALCULATE([ARPU], 'dim_testgroup'[testgroup_code] = "a")
+		formatString: #,##0.00
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 44244bf6-bc36-4d00-a866-de3803bba96b
+
+	measure 'Group B ARPU' = CALCULATE([ARPU], 'dim_testgroup'[testgroup_code] = "b")
+		formatString: #,##0.00
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 2a5eec5d-6b8e-4f71-80b9-f61e6e023730
+
+	measure 'Group A CR' = CALCULATE([Conversion Rate], 'dim_testgroup'[testgroup_code] = "a")
+		formatString: 0.00%
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 01f9b36a-3ce9-41ca-8220-87b321d4cb32
+
+	measure 'Group B CR' = CALCULATE([Conversion Rate], 'dim_testgroup'[testgroup_code] = "b")
+		formatString: 0.00%
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 3ce70230-623d-4b8d-bc43-2a18b9343557
+
+	measure 'ARPU Lift B vs A' = DIVIDE([Group B ARPU] - [Group A ARPU], [Group A ARPU], 0)
+		formatString: +0.00%;-0.00%;0.00%
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: c44af588-dc33-4878-aac1-d015099cf5f6
+
+	measure 'CR Diff B vs A (pp)' = ([Group B CR] - [Group A CR]) * 100
+		formatString: +0.000;-0.000;0.000
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: 520a99ae-35bb-4a87-9b64-b86a7fea8ebe
+
+	measure 'Sample Guardrail' = IF([Total Users] < 30, "Cảnh báo n < 30", "Đạt (n >= 30)")
+		displayFolder: 02 Sensitivity & A vs B
+		lineageTag: db0f2ad1-f8ae-4601-96a3-a2d111458d6c
+
+	measure 'Payer Tier Revenue' = CALCULATE([Total Revenue], KEEPFILTERS('dim_payer_segment'[payer_flag] = 1))
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 58a1f348-4406-4be9-94fa-027f5e22dadd
+
+	measure 'Payer Tier Users' = CALCULATE([Paying Users], KEEPFILTERS('dim_payer_segment'[payer_flag] = 1))
+		formatString: #,##0
+		displayFolder: 01 Core KPIs
+		lineageTag: 9226c070-00dc-4fb2-9fdf-863c61892c03
+
+	column user_id
+		dataType: int64
+		isUnique
+		isKey
+		isNullable: false
+		lineageTag: 925e2cc4-ceaa-4aa3-a6bc-a59366f25ab6
+		summarizeBy: none
+		sourceColumn: user_id
+
+	column group_sk
+		dataType: int64
+		isHidden
+		isNullable: false
+		lineageTag: bee4d9d7-4c21-45d2-a9b8-d90b97263028
+		summarizeBy: none
+		sourceColumn: group_sk
+
+	column segment_sk
+		dataType: int64
+		isHidden
+		isNullable: false
+		lineageTag: da68b0f3-cd4c-4f54-b58e-a787790284d0
+		summarizeBy: none
+		sourceColumn: segment_sk
+
+	column decile_sk
+		dataType: int64
+		isHidden
+		isNullable: false
+		lineageTag: b2ee1ec1-9fdf-4c2d-b9eb-b4804ea4304e
+		summarizeBy: none
+		sourceColumn: decile_sk
+
+	column revenue
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a742edb7-2f5f-45be-8e92-ae9c7882ca6e
+		summarizeBy: none
+		sourceColumn: revenue
+
+	column revenue_excl_whale
+		dataType: int64
+		formatString: #,##0
+		lineageTag: a3fa57b8-1bfe-4055-8209-2515739e3971
+		summarizeBy: none
+		sourceColumn: revenue_excl_whale
+
+	column is_payer
+		dataType: int64
+		isHidden
+		lineageTag: d4efd5a6-d84b-499c-ace4-60173ea908e3
+		summarizeBy: none
+		sourceColumn: is_payer
+
+	column is_whale
+		dataType: int64
+		isHidden
+		lineageTag: c4dd139a-a0da-4be8-b323-0807a6d04119
+		summarizeBy: none
+		sourceColumn: is_whale
+
+	partition fact_ab_experiment = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\fact_ab_experiment.csv"), [Delimiter=",", Columns=8, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(PromotedHeaders, {{"user_id", Int64.Type}, {"group_sk", Int64.Type}, {"segment_sk", Int64.Type}, {"decile_sk", Int64.Type}, {"revenue", Int64.Type}, {"revenue_excl_whale", Int64.Type}, {"is_payer", Int64.Type}, {"is_whale", Int64.Type}}, "en-US")
+				in
+				    Typed
+

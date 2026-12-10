@@ -1,0 +1,6 @@
+segment_sk,segment_code,segment_name,segment_short,payer_flag,whale_flag,sort_order
+-1,unknown,Không xác định,N/A,0,0,99
+1,non_payer,Không trả phí (0),Không trả phí,0,0,4
+2,a_standard,A — Phổ thông (200–400),A Phổ thông,1,0,1
+3,a_whale,A — VIP / Whale (37k+),A VIP (37k+),1,1,2
+4,b_mid_high,B — Trung-cao (2k–4k),B Trung-cao,1,0,3

@@ -1,0 +1,14 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Raw / intermediate binaries & OS locks
+.pbi/
+~$*
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,44 @@
+/// User ID decile dimension (D01-D10) for randomization balance checks
+table dim_user_decile
+	lineageTag: a7a2eca4-d210-4223-8b2c-acc117243411
+
+	column decile_sk
+		dataType: int64
+		isHidden
+		isUnique
+		isKey
+		isNullable: false
+		lineageTag: 0e74381a-0fef-48f3-93b1-e40eacb65b1d
+		summarizeBy: none
+		sourceColumn: decile_sk
+
+	column decile_code
+		dataType: string
+		lineageTag: 03b97a02-0d45-46ab-b7da-a2d0d093df30
+		summarizeBy: none
+		sourceColumn: decile_code
+		sortByColumn: decile_num
+
+	column decile_num
+		dataType: int64
+		isHidden
+		lineageTag: c4d3222c-d282-42d4-828b-7662ae75a3b7
+		summarizeBy: none
+		sourceColumn: decile_num
+
+	column uid_range
+		dataType: string
+		lineageTag: 8790b1cd-4bb1-4130-b309-43fbd3196d7d
+		summarizeBy: none
+		sourceColumn: uid_range
+
+	partition dim_user_decile = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_user_decile.csv"), [Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(PromotedHeaders, {{"decile_sk", Int64.Type}, {"decile_code", type text}, {"decile_num", Int64.Type}, {"uid_range", type text}}, "en-US")
+				in
+				    Typed
+

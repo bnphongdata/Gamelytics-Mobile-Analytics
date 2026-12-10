@@ -1,0 +1,321 @@
+{
+  "author": "Bùi Nhất Phong (bnphongdata)",
+  "data_audit": {
+    "source_file": "ab_test.csv",
+    "delimiter": ";",
+    "encoding": "utf-8-sig",
+    "raw_rows": 404770,
+    "clean_rows": 404770,
+    "unique_users": 404770,
+    "user_id_min": 1,
+    "user_id_max": 404770,
+    "distinct_groups": [
+      "a",
+      "b"
+    ],
+    "null_counts": {
+      "user_id": 0,
+      "revenue": 0,
+      "testgroup": 0
+    },
+    "exact_duplicate_rows": 0,
+    "duplicate_user_ids": 0,
+    "cross_group_users": 0,
+    "negative_revenue_rows": 0,
+    "non_integer_revenue_rows": 0,
+    "total_revenue_raw": 10557792.0,
+    "total_revenue_clean": 10557792.0,
+    "reconciliation_passed": true
+  },
+  "experiment_validity": {
+    "srm_50_50": {
+      "total": 404770,
+      "chi2_statistic": 0.7858685179237592,
+      "p_value": 0.3753523259121274,
+      "srm_passed": true
+    },
+    "decile_traffic_balance_chi2": 9.71774498324937,
+    "decile_traffic_balance_p_value": 0.3738149166133299,
+    "whale_decile_uniformity_chi2": 16.59349593495935,
+    "whale_decile_uniformity_p_value": 0.055475615940383194
+  },
+  "kpis": {
+    "group_a": {
+      "users": 202103,
+      "payers": 1928,
+      "conversion_rate_pct": 0.9539690157988748,
+      "total_revenue": 5136189.0,
+      "arpu": 25.413719736965806,
+      "arppu": 2663.9984439834025,
+      "standard_payers_count": 1805,
+      "standard_payers_revenue": 545937.0,
+      "standard_payers_rev_share_pct": 10.629223340496232,
+      "whale_payers_count": 123,
+      "whale_payers_user_share_pct": 0.06086005650584108,
+      "whale_payers_payer_share_pct": 6.379668049792531,
+      "whale_payers_revenue": 4590252.0,
+      "whale_payers_rev_share_pct": 89.37077665950378
+    },
+    "group_b": {
+      "users": 202667,
+      "payers": 1805,
+      "conversion_rate_pct": 0.8906235351586593,
+      "total_revenue": 5421603.0,
+      "arpu": 26.75128659327863,
+      "arppu": 3003.6581717451522,
+      "whale_payers_count": 0,
+      "whale_payers_revenue": 0.0
+    },
+    "reconciliation": {
+      "a_std_plus_whale_equals_total": true,
+      "a_arpu_equals_cr_times_arppu": true,
+      "b_arpu_equals_cr_times_arppu": true,
+      "total_revenue_all_users": 10557792.0
+    }
+  },
+  "distributions": {
+    "all_users_a": {
+      "n": 202103,
+      "sum": 5136189.0,
+      "mean": 25.413719736965806,
+      "std": 920.7681368333679,
+      "min": 0.0,
+      "p25": 0.0,
+      "median": 0.0,
+      "p75": 0.0,
+      "iqr": 0.0,
+      "p90": 0.0,
+      "p99": 0.0,
+      "max": 37433.0,
+      "skewness": 40.43877481865428,
+      "winsorized_mean_5pct": 0.0
+    },
+    "all_users_b": {
+      "n": 202667,
+      "sum": 5421603.0,
+      "mean": 26.75128659327863,
+      "std": 287.32416166927845,
+      "min": 0.0,
+      "p25": 0.0,
+      "median": 0.0,
+      "p75": 0.0,
+      "iqr": 0.0,
+      "p90": 0.0,
+      "p99": 0.0,
+      "max": 4000.0,
+      "skewness": 11.000969653107092,
+      "winsorized_mean_5pct": 0.0
+    },
+    "payers_a": {
+      "n": 1928,
+      "sum": 5136189.0,
+      "mean": 2663.9984439834025,
+      "std": 9049.039763414252,
+      "min": 200.0,
+      "p25": 257.0,
+      "median": 311.0,
+      "p75": 361.0,
+      "iqr": 104.0,
+      "p90": 393.29999999999995,
+      "p99": 37340.73,
+      "max": 37433.0,
+      "skewness": 3.572273150934203,
+      "winsorized_mean_5pct": 2663.028008298755,
+      "gini": 0.8409233858999492,
+      "top_1pct_rev_share": 0.14549970805202067,
+      "top_5pct_rev_share": 0.7049094182476541,
+      "top_10pct_rev_share": 0.8991191718217535,
+      "mad_outlier_count": 123
+    },
+    "payers_b": {
+      "n": 1805,
+      "sum": 5421603.0,
+      "mean": 3003.6581717451522,
+      "std": 572.6197093504265,
+      "min": 2000.0,
+      "p25": 2513.0,
+      "median": 3022.0,
+      "p75": 3478.0,
+      "iqr": 965.0,
+      "p90": 3795.8,
+      "p99": 3981.92,
+      "max": 4000.0,
+      "skewness": -0.0386662962965672,
+      "winsorized_mean_5pct": 3003.572299168975,
+      "gini": 0.11000058740587249,
+      "top_1pct_rev_share": 0.013987376058335515,
+      "top_5pct_rev_share": 0.06628445498499244,
+      "top_10pct_rev_share": 0.1300831137949422,
+      "mad_outlier_count": 0
+    },
+    "payers_a_standard": {
+      "n": 1805,
+      "sum": 545937.0,
+      "mean": 302.45817174515236,
+      "std": 57.91424624340424,
+      "min": 200.0,
+      "p25": 254.0,
+      "median": 305.0,
+      "p75": 352.0,
+      "iqr": 98.0,
+      "p90": 380.0,
+      "p99": 398.0,
+      "max": 400.0,
+      "skewness": -0.07364384276836604,
+      "winsorized_mean_5pct": 302.4764542936288
+    },
+    "payers_a_whale": {
+      "n": 123,
+      "sum": 4590252.0,
+      "mean": 37319.12195121951,
+      "std": 25.442183045657625,
+      "min": 37293.0,
+      "p25": 37301.0,
+      "median": 37311.0,
+      "p75": 37329.0,
+      "iqr": 28.0,
+      "p90": 37352.6,
+      "p99": 37404.14,
+      "max": 37433.0,
+      "skewness": 1.7747236418315373,
+      "winsorized_mean_5pct": 37317.88617886179
+    }
+  },
+  "hypothesis_tests": {
+    "conversion_rate": {
+      "rate_a": 0.009539690157988749,
+      "rate_a_ci_low": 0.009125119667940036,
+      "rate_a_ci_high": 0.009972905759814707,
+      "rate_b": 0.008906235351586593,
+      "rate_b_ci_low": 0.008506398902202157,
+      "rate_b_ci_high": 0.009324689040544116,
+      "diff_pp": -0.06334548064021554,
+      "diff_pp_ci_low": -0.12224522825066755,
+      "diff_pp_ci_high": -0.00444573302976353,
+      "relative_lift_pct": -6.640203150326494,
+      "relative_risk": 0.933597968496735,
+      "z_statistic": -2.108028495889841,
+      "p_value": 0.035028524642854775,
+      "cramers_v": 0.0033133881819626568
+    },
+    "arpu_all_users": {
+      "welch_t": {
+        "mean_a": 25.413719736965806,
+        "mean_b": 26.75128659327863,
+        "diff_b_minus_a": 1.3375668563128222,
+        "rel_lift_pct": 5.263168360069894,
+        "t_statistic": 0.6234876562792211,
+        "df": 240991.13078245198,
+        "p_value": 0.5329647014130869,
+        "ci_low": -2.8671611855433277,
+        "ci_high": 5.542294898168972,
+        "cohens_d": 0.0019622388343702693
+      },
+      "bootstrap_5000_mean_diff": {
+        "observed_diff_b_minus_a": 1.3375668563128222,
+        "ci_low": -3.0549673095502468,
+        "ci_high": 5.422041830084742,
+        "prob_b_gt_a": 0.729
+      },
+      "mann_whitney": {
+        "u_statistic": 20491259376.0,
+        "p_value": 0.06269701316074398,
+        "cliffs_delta": 0.0005593327604089815,
+        "effect_magnitude": "negligible"
+      }
+    },
+    "arppu_payers_only": {
+      "welch_t": {
+        "mean_a": 2663.9984439834025,
+        "mean_b": 3003.6581717451522,
+        "diff_b_minus_a": 339.65972776174976,
+        "rel_lift_pct": 12.749997227996351,
+        "t_statistic": 1.644630266430084,
+        "df": 1943.4815217434643,
+        "p_value": 0.10020780398916022,
+        "ci_low": -65.37701495610116,
+        "ci_high": 744.6964704796007,
+        "cohens_d": 0.05213157267254353
+      },
+      "bootstrap_5000_mean_diff": {
+        "observed_diff_b_minus_a": 339.65972776174976,
+        "ci_low": -79.02549189089783,
+        "ci_high": 747.659713516224
+      },
+      "bootstrap_5000_median_diff": {
+        "observed_diff_b_minus_a": 2711.0,
+        "ci_low": 2658.0,
+        "ci_high": 2760.0
+      },
+      "mann_whitney": {
+        "u_statistic": 222015.0,
+        "p_value": 0.0,
+        "cliffs_delta": -0.8724066390041494,
+        "effect_magnitude": "large"
+      }
+    }
+  },
+  "sensitivity": {
+    "without_a_whales": {
+      "n_a_remaining": 201980,
+      "payers_a_remaining": 1805,
+      "rev_a_remaining": 545937.0,
+      "arpu_a_remaining": 2.702926032280424,
+      "arppu_a_remaining": 302.45817174515236,
+      "conversion_test": {
+        "rate_a": 0.00893652836914546,
+        "rate_a_ci_low": 0.008535337665774245,
+        "rate_a_ci_high": 0.009356398481895897,
+        "rate_b": 0.008906235351586593,
+        "rate_b_ci_low": 0.008506398902202157,
+        "rate_b_ci_high": 0.009324689040544116,
+        "diff_pp": -0.00302930175588665,
+        "diff_pp_ci_low": -0.0609747414704935,
+        "diff_pp_ci_high": 0.0549161379587202,
+        "relative_lift_pct": -0.33897970562547675,
+        "relative_risk": 0.9966102029437452,
+        "z_statistic": -0.1024661880905615,
+        "p_value": 0.9183866495500823,
+        "cramers_v": 0.0001610802954740474
+      },
+      "arpu_welch": {
+        "mean_a": 2.702926032280424,
+        "mean_b": 26.75128659327863,
+        "diff_b_minus_a": 24.048360560998205,
+        "rel_lift_pct": 889.7158218091864,
+        "t_statistic": 37.488549054170356,
+        "df": 206804.65582137697,
+        "p_value": 1.5298022123111013e-306,
+        "ci_low": 22.791064729656217,
+        "ci_high": 25.305656392340193,
+        "cohens_d": 0.11767077412422591
+      },
+      "arppu_welch": {
+        "mean_a": 302.45817174515236,
+        "mean_b": 3003.6581717451522,
+        "diff_b_minus_a": 2701.2,
+        "rel_lift_pct": 893.0821688216772,
+        "t_statistic": 199.3972253399533,
+        "df": 1840.902800145938,
+        "p_value": 0.0,
+        "ci_low": 2674.631235834711,
+        "ci_high": 2727.7687641652888,
+        "cohens_d": 6.637362012548364
+      },
+      "arppu_mann_whitney": {
+        "u_statistic": 0.0,
+        "p_value": 0.0,
+        "cliffs_delta": -1.0,
+        "effect_magnitude": "large"
+      }
+    },
+    "whale_sensitivity_bridge": {
+      "net_total_rev_diff_b_minus_a": 285414.0,
+      "b_gain_on_standard_tier_vs_a_standard": 4875666.0,
+      "a_whale_revenue_offset": 4590252.0,
+      "avg_a_whale_revenue": 37319.12195121951,
+      "whale_count_equivalent_of_net_diff": 7.647929133302486,
+      "break_even_whales_to_flip_result": 8
+    }
+  }
+}

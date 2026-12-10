@@ -1,0 +1,43 @@
+[project]
+name = "gamelytics-ab-analytics"
+version = "0.1.0"
+description = "Veteran-grade statistical forensics and A/B test evaluation for Gamelytics Mobile Analytics (404,770 users)."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Bùi Nhất Phong", email = "bnphongdata@gmail.com" },
+]
+license = { text = "MIT" }
+dependencies = [
+    "matplotlib>=3.9.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "python-docx>=1.1.2",
+    "scipy>=1.14.0",
+]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26.0",
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gamelytics_ab"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

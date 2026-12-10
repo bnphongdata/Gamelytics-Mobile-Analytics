@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "GamelyticsAB"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "40da4ae5-17c1-43ca-bae7-78aa8deecfde"
+  }
+}

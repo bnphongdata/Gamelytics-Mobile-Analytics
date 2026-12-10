@@ -1,0 +1,6 @@
+/// Folder path containing Gold Star Schema CSVs
+expression DataFolder = "D:\Data Analyst\Gamelytics Mobile Analytics\bi\powerbi_project\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: fd1296df-0a0c-403e-96f4-59075dcfe446
+
+	annotation PBI_ResultType = Text
+

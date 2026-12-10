@@ -1,0 +1,4 @@
+/// Gamelytics Mobile Analytics A/B Test Star Schema Semantic Model (Bùi Nhất Phong)
+database
+	compatibilityLevel: 1600
+

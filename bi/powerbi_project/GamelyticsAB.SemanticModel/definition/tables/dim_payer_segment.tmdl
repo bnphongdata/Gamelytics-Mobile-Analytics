@@ -1,0 +1,63 @@
+/// Payer spend tier dimension separating standard payers vs 37k whales
+table dim_payer_segment
+	lineageTag: ecf11b17-35ef-4506-9882-2f590d42c089
+
+	column segment_sk
+		dataType: int64
+		isHidden
+		isUnique
+		isKey
+		isNullable: false
+		lineageTag: b3750c20-abf3-41d4-b541-ea1a4c4a795d
+		summarizeBy: none
+		sourceColumn: segment_sk
+
+	column segment_code
+		dataType: string
+		lineageTag: 28db6b7e-f4c2-4b24-8fe6-901904cea2bb
+		summarizeBy: none
+		sourceColumn: segment_code
+
+	column segment_name
+		dataType: string
+		lineageTag: 5f4e1310-c093-4546-a27c-157501cf5a52
+		summarizeBy: none
+		sourceColumn: segment_name
+		sortByColumn: sort_order
+
+	column segment_short
+		dataType: string
+		lineageTag: cd4dff7e-c16c-48cc-959b-1e8b871942de
+		summarizeBy: none
+		sourceColumn: segment_short
+		sortByColumn: sort_order
+
+	column payer_flag
+		dataType: int64
+		lineageTag: 253d501c-4312-419a-b03c-002ba20b86bc
+		summarizeBy: none
+		sourceColumn: payer_flag
+
+	column whale_flag
+		dataType: int64
+		lineageTag: f756e719-9c02-43bc-adf2-23311ee1c281
+		summarizeBy: none
+		sourceColumn: whale_flag
+
+	column sort_order
+		dataType: int64
+		isHidden
+		lineageTag: f1a9f6e5-fb9e-4457-aa6a-9592a639d0e2
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	partition dim_payer_segment = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_payer_segment.csv"), [Delimiter=",", Columns=7, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(PromotedHeaders, {{"segment_sk", Int64.Type}, {"segment_code", type text}, {"segment_name", type text}, {"segment_short", type text}, {"payer_flag", Int64.Type}, {"whale_flag", Int64.Type}, {"sort_order", Int64.Type}}, "en-US")
+				in
+				    Typed
+

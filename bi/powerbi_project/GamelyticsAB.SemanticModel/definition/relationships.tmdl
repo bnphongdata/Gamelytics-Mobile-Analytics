@@ -1,0 +1,12 @@
+relationship fact_ab_to_dim_testgroup
+	fromColumn: fact_ab_experiment.group_sk
+	toColumn: dim_testgroup.group_sk
+
+relationship fact_ab_to_dim_payer_segment
+	fromColumn: fact_ab_experiment.segment_sk
+	toColumn: dim_payer_segment.segment_sk
+
+relationship fact_ab_to_dim_user_decile
+	fromColumn: fact_ab_experiment.decile_sk
+	toColumn: dim_user_decile.decile_sk
+

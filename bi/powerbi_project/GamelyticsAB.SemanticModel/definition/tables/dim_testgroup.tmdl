@@ -1,0 +1,42 @@
+/// Test group dimension (Control A vs Treatment B)
+table dim_testgroup
+	lineageTag: c113111c-594e-44c7-a350-6cb236b24073
+
+	column group_sk
+		dataType: int64
+		isHidden
+		isUnique
+		isKey
+		isNullable: false
+		lineageTag: 41dab906-7daa-4a63-bbdc-a82135c318bf
+		summarizeBy: none
+		sourceColumn: group_sk
+
+	column testgroup_code
+		dataType: string
+		lineageTag: d69eab5d-7f0b-4988-806b-1163e13dbbbb
+		summarizeBy: none
+		sourceColumn: testgroup_code
+
+	column group_name
+		dataType: string
+		lineageTag: 7511b6ce-d44c-4bf3-8957-8bc269c846db
+		summarizeBy: none
+		sourceColumn: group_name
+
+	column group_role
+		dataType: string
+		lineageTag: 368af0e8-638f-43d2-a8d3-e4cf41745d17
+		summarizeBy: none
+		sourceColumn: group_role
+
+	partition dim_testgroup = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\dim_testgroup.csv"), [Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(PromotedHeaders, {{"group_sk", Int64.Type}, {"testgroup_code", type text}, {"group_name", type text}, {"group_role", type text}}, "en-US")
+				in
+				    Typed
+

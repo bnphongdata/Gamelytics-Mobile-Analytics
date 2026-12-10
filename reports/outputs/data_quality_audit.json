@@ -1,0 +1,27 @@
+{
+  "source_file": "ab_test.csv",
+  "delimiter": ";",
+  "encoding": "utf-8-sig",
+  "raw_rows": 404770,
+  "clean_rows": 404770,
+  "unique_users": 404770,
+  "user_id_min": 1,
+  "user_id_max": 404770,
+  "distinct_groups": [
+    "a",
+    "b"
+  ],
+  "null_counts": {
+    "user_id": 0,
+    "revenue": 0,
+    "testgroup": 0
+  },
+  "exact_duplicate_rows": 0,
+  "duplicate_user_ids": 0,
+  "cross_group_users": 0,
+  "negative_revenue_rows": 0,
+  "non_integer_revenue_rows": 0,
+  "total_revenue_raw": 10557792.0,
+  "total_revenue_clean": 10557792.0,
+  "reconciliation_passed": true
+}
