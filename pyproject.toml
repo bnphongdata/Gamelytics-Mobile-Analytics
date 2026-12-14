@@ -9,6 +9,7 @@ authors = [
 ]
 license = { text = "MIT" }
 dependencies = [
+    "duckdb>=2.0.1",
     "matplotlib>=3.9.0",
     "numpy>=2.0.0",
     "pandas>=2.2.0",

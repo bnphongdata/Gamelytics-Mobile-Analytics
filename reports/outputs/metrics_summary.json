@@ -37,7 +37,9 @@
     "decile_traffic_balance_chi2": 9.71774498324937,
     "decile_traffic_balance_p_value": 0.3738149166133299,
     "whale_decile_uniformity_chi2": 16.59349593495935,
-    "whale_decile_uniformity_p_value": 0.055475615940383194
+    "whale_decile_uniformity_p_value": 0.055475615940383194,
+    "decile_cr_fdr_significant_count": 0,
+    "decile_cr_min_fdr_q_value": 0.5793735601149871
   },
   "kpis": {
     "group_a": {
@@ -65,6 +67,16 @@
       "arppu": 3003.6581717451522,
       "whale_payers_count": 0,
       "whale_payers_revenue": 0.0
+    },
+    "overall": {
+      "total_users": 404770,
+      "user_diff_b_minus_a": 564,
+      "total_payers": 3733,
+      "payer_diff_b_minus_a": -123,
+      "overall_conversion_rate_pct": 0.9222521431924303,
+      "total_revenue": 10557792.0,
+      "overall_arpu": 26.08343503718161,
+      "overall_arppu": 2828.2325207607823
     },
     "reconciliation": {
       "a_std_plus_whale_equals_total": true,
@@ -309,6 +321,30 @@
         "effect_magnitude": "large"
       }
     },
+    "winsorize_p99_payers": {
+      "p99_cap_a": 37340.73,
+      "p99_cap_b": 3981.92,
+      "arpu_welch": {
+        "mean_a": 25.411248719712223,
+        "mean_b": 26.750410673666657,
+        "diff_b_minus_a": 1.3391619539544344,
+        "rel_lift_pct": 5.2699572883075545,
+        "t_statistic": 0.624295441161007,
+        "df": 240996.23087531258,
+        "p_value": 0.5324341682749767,
+        "ci_low": -2.8651333338335387,
+        "ci_high": 5.5434572417424075,
+        "cohens_d": 0.001964781033827386
+      }
+    },
+    "split_half_uid_parity": {
+      "odd_uid_arpu_a": 27.101050322606145,
+      "odd_uid_arpu_b": 28.206507343493644,
+      "odd_uid_welch_p": 0.7244495859859446,
+      "even_uid_arpu_a": 23.721188154138915,
+      "even_uid_arpu_b": 25.300525180068774,
+      "even_uid_welch_p": 0.5895943033937839
+    },
     "whale_sensitivity_bridge": {
       "net_total_rev_diff_b_minus_a": 285414.0,
       "b_gain_on_standard_tier_vs_a_standard": 4875666.0,
@@ -317,5 +353,13 @@
       "whale_count_equivalent_of_net_diff": 7.647929133302486,
       "break_even_whales_to_flip_result": 8
     }
+  },
+  "sql_cross_validation": {
+    "engine": "DuckDB SQL vs Python/Pandas",
+    "processed_parquet": "ab_test_clean.parquet",
+    "all_checks_matched": true,
+    "max_numeric_diff": 0.0,
+    "sql_group_a_median_arppu": 311.0,
+    "sql_group_b_median_arppu": 3022.0
   }
 }

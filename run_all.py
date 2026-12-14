@@ -1,6 +1,6 @@
-"""Single-command reproducible runner for Gamelytics A/B test analytics.
+"""Pipeline tái lập phân tích thử nghiệm A/B cho Gamelytics Mobile Analytics.
 
-Author: Bùi Nhất Phong (bnphongdata)
+Tác giả: Bùi Nhất Phong (bnphongdata)
 """
 
 from __future__ import annotations
@@ -19,8 +19,9 @@ def main() -> None:
     csv_path = root / "ab_test.csv"
     outputs_dir = root / "reports" / "outputs"
     figures_dir = root / "reports" / "figures"
+    processed_dir = root / "data" / "processed"
 
-    summary = run_analysis(csv_path, outputs_dir, n_boot=5000, seed=42)
+    summary = run_analysis(csv_path, outputs_dir, processed_dir=processed_dir, n_boot=5000, seed=42)
     df, _ = load_and_audit_data(csv_path)
     deciles_df = pd.read_csv(outputs_dir / "uid_decile_diagnostics.csv")
     charts = generate_all_charts(df, summary, deciles_df, figures_dir)
@@ -30,8 +31,9 @@ def main() -> None:
         root / "reports" / "Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx",
     )
 
-    print("Analysis complete. Generated outputs:")
-    print(f" - {outputs_dir / 'ab_test_summary.json'}")
+    print("Hoàn tất chạy pipeline. Các tệp đầu ra:")
+    print(f" - {processed_dir / 'ab_test_clean.parquet'}")
+    print(f" - {outputs_dir / 'metrics_summary.json'}")
     print(f" - {outputs_dir / 'data_quality_audit.json'}")
     print(f" - {outputs_dir / 'segment_summary.csv'}")
     print(f" - {outputs_dir / 'uid_decile_diagnostics.csv'}")

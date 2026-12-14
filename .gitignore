@@ -12,3 +12,8 @@ __pycache__/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Internal verification artifacts
+reports/outputs/recon.json
+reports/outputs/reconciliation.json
+reports/outputs/run_manifest.json

@@ -1,4 +1,4 @@
-"""Publication-grade 200-DPI visual grammar charts for Gamelytics A/B forensics.
+"""Publication-grade 200-DPI visual grammar charts for Gamelytics A/B analysis.
 
 Author: Bùi Nhất Phong (bnphongdata)
 """
@@ -19,9 +19,14 @@ NAVY = "#1E3A5F"
 SLATE_BLUE = "#4B7BEC"
 TEAL = "#0F766E"
 CRIMSON = "#B91C1C"
-AMBER = "#D97706"
 GRAY_MUTED = "#64748B"
 GRID_COLOR = "#E2E8F0"
+
+
+def _fmt_vi(val: float, decimals: int = 2) -> str:
+    """Format number using Vietnamese separators (dot thousands, comma decimals)."""
+    s = f"{val:,.{decimals}f}"
+    return s.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
 def _configure_style() -> None:
@@ -31,7 +36,7 @@ def _configure_style() -> None:
             "font.sans-serif": ["Segoe UI", "Arial", "DejaVu Sans"],
             "axes.edgecolor": "#CBD5E1",
             "axes.linewidth": 0.8,
-            "axes.titlesize": 12.5,
+            "axes.titlesize": 12.0,
             "axes.titleweight": "bold",
             "axes.labelsize": 10.5,
             "xtick.labelsize": 9.5,
@@ -65,9 +70,11 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
     boot_lo = ht_arpu["bootstrap_5000_mean_diff"]["ci_low"]
     boot_hi = ht_arpu["bootstrap_5000_mean_diff"]["ci_high"]
 
-    # Panel 1: ARPU comparison
     bars1 = ax1.bar(
-        ["Nhóm A (Đối chứng)\nn = 202.103", "Nhóm B (Thử nghiệm)\nn = 202.667"],
+        [
+            f"Nhóm A (Đối chứng)\nn = {_fmt_vi(kpis['group_a']['users'], 0)}",
+            f"Nhóm B (Thử nghiệm)\nn = {_fmt_vi(kpis['group_b']['users'], 0)}",
+        ],
         [arpu_a, arpu_b],
         color=[NAVY, TEAL],
         width=0.52,
@@ -84,7 +91,7 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
         ax1.text(
             bar.get_x() + bar.get_width() / 2,
             arpu_val + 0.7,
-            f"ARPU: {arpu_val:,.2f}\n(Tổng: {tot_rev / 1e6:,.2f}M)",
+            f"ARPU: {_fmt_vi(arpu_val, 2)}\n(Tổng: {_fmt_vi(tot_rev / 1e6, 2)} triệu)",
             ha="center",
             va="bottom",
             fontsize=9.5,
@@ -95,7 +102,8 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
     ax1.text(
         0.5,
         0.96,
-        f"Welch t-test: p = {welch_p:.3f} (không ý nghĩa)\nBootstrap 95% CI (B - A): [{boot_lo:+.2f}; {boot_hi:+.2f}]",
+        f"Welch t-test: p = {_fmt_vi(welch_p, 3)} (không ý nghĩa)\n"
+        f"Bootstrap 95% CI (B - A): [{_fmt_vi(boot_lo, 2)}; +{_fmt_vi(boot_hi, 2)}]",
         transform=ax1.transAxes,
         ha="center",
         va="top",
@@ -103,57 +111,26 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
         bbox={"boxstyle": "round,pad=0.4", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
     )
 
-    # Panel 2: Conversion Rate with Wilson 95% CI
     cr_ht = summary["hypothesis_tests"]["conversion_rate"]
     cr_a = cr_ht["rate_a"] * 100.0
     cr_b = cr_ht["rate_b"] * 100.0
-    err_a = [
-        [cr_a - cr_ht["rate_a_ci_low"] * 100.0],
-        [cr_ht["rate_a_ci_high"] * 100.0 - cr_a],
-    ]
-    err_b = [
-        [cr_b - cr_ht["rate_b_ci_low"] * 100.0],
-        [cr_ht["rate_b_ci_high"] * 100.0 - cr_b],
-    ]
+    err_a = [[cr_a - cr_ht["rate_a_ci_low"] * 100.0], [cr_ht["rate_a_ci_high"] * 100.0 - cr_a]]
+    err_b = [[cr_b - cr_ht["rate_b_ci_low"] * 100.0], [cr_ht["rate_b_ci_high"] * 100.0 - cr_b]]
 
     x_pos = np.array([0, 1])
-    bars2 = ax2.bar(
-        x_pos,
-        [cr_a, cr_b],
-        color=[NAVY, TEAL],
-        width=0.52,
-        zorder=3,
-    )
-    ax2.errorbar(
-        [0],
-        [cr_a],
-        yerr=err_a,
-        fmt="none",
-        ecolor="#0F172A",
-        elinewidth=1.6,
-        capsize=6,
-        zorder=4,
-    )
-    ax2.errorbar(
-        [1],
-        [cr_b],
-        yerr=err_b,
-        fmt="none",
-        ecolor="#0F172A",
-        elinewidth=1.6,
-        capsize=6,
-        zorder=4,
-    )
+    bars2 = ax2.bar(x_pos, [cr_a, cr_b], color=[NAVY, TEAL], width=0.52, zorder=3)
+    ax2.errorbar([0], [cr_a], yerr=err_a, fmt="none", ecolor="#0F172A", elinewidth=1.6, capsize=6, zorder=4)
+    ax2.errorbar([1], [cr_b], yerr=err_b, fmt="none", ecolor="#0F172A", elinewidth=1.6, capsize=6, zorder=4)
     ax2.set_xticks(x_pos)
     ax2.set_xticklabels(
         [
-            f"Nhóm A (Đối chứng)\n{kpis['group_a']['payers']:,} người trả phí",
-            f"Nhóm B (Thử nghiệm)\n{kpis['group_b']['payers']:,} người trả phí",
+            f"Nhóm A (Đối chứng)\n{_fmt_vi(kpis['group_a']['payers'], 0)} người trả phí",
+            f"Nhóm B (Thử nghiệm)\n{_fmt_vi(kpis['group_b']['payers'], 0)} người trả phí",
         ]
     )
     ax2.grid(axis="y", color=GRID_COLOR, linestyle="--", linewidth=0.7, zorder=0)
     ax2.set_ylim(0, 1.42)
-    ax2.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=2))
+    ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{_fmt_vi(v, 2)}%"))
     ax2.set_ylabel("Tỷ lệ chuyển đổi trả phí (%)")
     ax2.set_title("Tỷ lệ chuyển đổi Nhóm B giảm -0,063 điểm % (p = 0,035)", pad=10)
     _despine(ax2)
@@ -167,7 +144,7 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
         ax2.text(
             bar.get_x() + bar.get_width() / 2,
             hi_val + 0.025,
-            f"{cr_val:.3f}%",
+            f"{_fmt_vi(cr_val, 3)}%",
             ha="center",
             va="bottom",
             fontsize=9.5,
@@ -178,7 +155,8 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
     ax2.text(
         0.5,
         0.96,
-        f"Chênh lệch: {cr_ht['diff_pp']:+.3f} đ% ({cr_ht['relative_lift_pct']:+.2f}% tương đối)\nz = {cr_ht['z_statistic']:.2f}, p = {cr_ht['p_value']:.3f} (Wilson 95% CI)",
+        f"Chênh lệch: {_fmt_vi(cr_ht['diff_pp'], 3)} điểm % ({_fmt_vi(cr_ht['relative_lift_pct'], 2)}% tương đối)\n"
+        f"z = {_fmt_vi(cr_ht['z_statistic'], 2)}, p = {_fmt_vi(cr_ht['p_value'], 3)} (Wilson 95% CI)",
         transform=ax2.transAxes,
         ha="center",
         va="top",
@@ -188,7 +166,7 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
 
     fig.suptitle(
         "Tổng quan A/B Test (n = 404.770): Doanh thu Nhóm B nhỉnh hơn nhưng chưa đủ tin cậy, còn tỷ lệ chuyển đổi giảm",
-        fontsize=13.5,
+        fontsize=13.0,
         fontweight="bold",
         y=0.96,
     )
@@ -197,7 +175,7 @@ def plot_kpi_and_conversion(summary: dict[str, Any], out_path: Path) -> None:
 
 
 def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
-    """Fig 2: Reveal the stark 3-regime structure among paying users across log-bins."""
+    """Fig 2: Reveal the 3-regime structure among paying users across log-bins."""
     _configure_style()
     fig, (ax_top, ax_bot) = plt.subplots(
         2, 1, figsize=(12.2, 6.4), sharex=True, gridspec_kw={"height_ratios": [1, 1], "hspace": 0.22}
@@ -210,9 +188,8 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
 
     bins = np.logspace(np.log10(150), np.log10(50000), 55)
 
-    # Top: Group A payers (bimodal)
-    ax_top.hist(a_std, bins=bins, color=SLATE_BLUE, alpha=0.9, label="Nhóm A — Phổ thông (200–400): 1.805 người")
-    ax_top.hist(a_whale, bins=bins, color=CRIMSON, alpha=0.95, label="Nhóm A — VIP / Whale (37.293–37.433): 123 người")
+    ax_top.hist(a_std, bins=bins, color=SLATE_BLUE, alpha=0.9, label="Nhóm A: Phổ thông (200 - 400): 1.805 người")
+    ax_top.hist(a_whale, bins=bins, color=CRIMSON, alpha=0.95, label="Nhóm A: VIP (37.293 - 37.433): 123 người")
     ax_top.set_xscale("log")
     ax_top.set_ylabel("Số người trả phí\n(Nhóm A)")
     ax_top.set_ylim(0, 560)
@@ -220,12 +197,11 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
     _despine(ax_top)
     ax_top.legend(loc="upper left", frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=9.2)
 
-    # Highlight empty chasm 401 - 37,292
     ax_top.axvspan(400, 37293, color="#F1F5F9", alpha=0.8, zorder=0)
     ax_top.text(
         np.sqrt(400 * 37293),
         220,
-        "KHOẢNG TRỐNG TUYỆT ĐỐI (401 – 37.292)\n0 người dùng Nhóm A chi tiêu trong vùng này",
+        "KHOẢNG TRỐNG TUYỆT ĐỐI (401 - 37.292)\n0 người dùng Nhóm A chi tiêu trong vùng này",
         ha="center",
         va="center",
         fontsize=9.5,
@@ -233,7 +209,7 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
         fontweight="bold",
     )
     ax_top.annotate(
-        "123 VIP chiếm 89,4%\ntổng doanh thu Nhóm A\n(4,59M / 5,14M)",
+        "123 VIP chiếm 89,4%\ntổng doanh thu Nhóm A\n(4,59 triệu / 5,14 triệu)",
         xy=(37320, 128),
         xytext=(19500, 360),
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.6},
@@ -243,8 +219,7 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
         ha="center",
     )
 
-    # Bottom: Group B payers
-    ax_bot.hist(b_pay, bins=bins, color=TEAL, alpha=0.9, label="Nhóm B — Toàn bộ người trả phí (2.000–4.000): 1.805 người")
+    ax_bot.hist(b_pay, bins=bins, color=TEAL, alpha=0.9, label="Nhóm B: Toàn bộ người trả phí (2.000 - 4.000): 1.805 người")
     ax_bot.set_xscale("log")
     ax_bot.set_ylabel("Số người trả phí\n(Nhóm B)")
     ax_bot.set_xlabel("Mức chi tiêu của người trả phí (thang logarit)")
@@ -254,7 +229,7 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
     ax_bot.legend(loc="upper left", frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1", fontsize=9.5)
 
     ax_bot.annotate(
-        "Nhóm B có đúng 1.805 người trả phí,\nchi tiêu đều từ 2.000–4.000 (Trung vị = 3.022)\nGấp ~10x nhóm A Phổ thông, nhưng 0 VIP 37k",
+        "Nhóm B có đúng 1.805 người trả phí,\nchi tiêu đều từ 2.000 - 4.000 (Trung vị = 3.022)\nGấp ~10x nhóm A Phổ thông, nhưng 0 VIP 37k",
         xy=(3000, 260),
         xytext=(12000, 320),
         arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.6},
@@ -266,12 +241,12 @@ def plot_payer_bimodal_chasm(df: pd.DataFrame, out_path: Path) -> None:
 
     ticks = [200, 400, 1000, 2000, 4000, 10000, 37300]
     ax_bot.set_xticks(ticks)
-    ax_bot.set_xticklabels([f"{t:,}" for t in ticks])
+    ax_bot.set_xticklabels([_fmt_vi(t, 0) for t in ticks])
     ax_bot.xaxis.set_minor_formatter(mticker.NullFormatter())
 
     fig.suptitle(
         "Phát hiện cốt lõi: Nhóm A bị phân cực thành 2 thái cực, còn Nhóm B tập trung hoàn toàn ở phân khúc trung-cao",
-        fontsize=13,
+        fontsize=12.8,
         fontweight="bold",
         y=0.96,
     )
@@ -300,8 +275,8 @@ def plot_lorenz_and_revenue_mix(df: pd.DataFrame, summary: dict[str, Any], out_p
     gini_b = summary["distributions"]["payers_b"]["gini"]
 
     ax1.plot([0, 100], [0, 100], "--", color=GRAY_MUTED, lw=1.2, label="Phân phối đều tuyệt đối (Gini = 0)")
-    ax1.plot(xb, yb, color=TEAL, lw=2.4, label=f"Nhóm B (Gini = {gini_b:.3f} — rất đồng đều)")
-    ax1.plot(xa, ya, color=CRIMSON, lw=2.4, label=f"Nhóm A (Gini = {gini_a:.3f} — phụ thuộc cực độ)")
+    ax1.plot(xb, yb, color=TEAL, lw=2.4, label=f"Nhóm B (Gini = {_fmt_vi(gini_b, 3)}: rất đồng đều)")
+    ax1.plot(xa, ya, color=CRIMSON, lw=2.4, label=f"Nhóm A (Gini = {_fmt_vi(gini_a, 3)}: phụ thuộc cực độ)")
     yb_interp = np.interp(xa, xb, yb)
     ax1.fill_between(xa, ya, yb_interp, color="#FEE2E2", alpha=0.45)
     ax1.set_xlim(0, 100)
@@ -323,41 +298,67 @@ def plot_lorenz_and_revenue_mix(df: pd.DataFrame, summary: dict[str, Any], out_p
         color=CRIMSON,
     )
 
-    # Panel 2: Stacked Revenue Decomposition
     kpis = summary["kpis"]
     rev_a_std = kpis["group_a"]["standard_payers_revenue"] / 1e6
     rev_a_whale = kpis["group_a"]["whale_payers_revenue"] / 1e6
     rev_b_tot = kpis["group_b"]["total_revenue"] / 1e6
 
     x = np.array([0, 1])
-    ax2.bar(x[0], rev_a_std, width=0.5, color=SLATE_BLUE, label="A — Phổ thông (1.805 người: 200–400)", zorder=3)
+    ax2.bar(x[0], rev_a_std, width=0.5, color=SLATE_BLUE, label="A: Phổ thông (1.805 người: 200-400)", zorder=3)
     ax2.bar(
         x[0],
         rev_a_whale,
         bottom=rev_a_std,
         width=0.5,
         color=CRIMSON,
-        label="A — VIP / Whale (123 người: 37,3k–37,4k)",
+        label="A: VIP (123 người: 37,3k-37,4k)",
         zorder=3,
     )
-    ax2.bar(x[1], rev_b_tot, width=0.5, color=TEAL, label="B — Trung-cao (1.805 người: 2.000–4.000)", zorder=3)
+    ax2.bar(x[1], rev_b_tot, width=0.5, color=TEAL, label="B: Trung-cao (1.805 người: 2.000-4.000)", zorder=3)
 
     ax2.set_xticks(x)
-    ax2.set_xticklabels(["Nhóm A (Tổng: 5,14M)", "Nhóm B (Tổng: 5,42M)"])
-    ax2.set_ylabel("Tổng doanh thu (Triệu)")
+    ax2.set_xticklabels(["Nhóm A (Tổng: 5,14 triệu)", "Nhóm B (Tổng: 5,42 triệu)"])
+    ax2.set_ylabel("Tổng doanh thu (Triệu đơn vị)")
     ax2.set_ylim(0, 7.3)
     ax2.grid(axis="y", color=GRID_COLOR, linestyle="--", linewidth=0.7, zorder=0)
     ax2.set_title("Cấu trúc doanh thu theo phân khúc người trả phí", pad=10)
     _despine(ax2)
     ax2.legend(loc="upper left", fontsize=8.5, frameon=True, facecolor="#F8FAFC")
 
-    ax2.text(0, rev_a_std / 2, f"{rev_a_std:.2f}M\n(10,6%)", ha="center", va="center", color="white", fontweight="bold", fontsize=9)
-    ax2.text(0, rev_a_std + rev_a_whale / 2, f"{rev_a_whale:.2f}M\n(89,4%)\nchỉ từ 123 VIP", ha="center", va="center", color="white", fontweight="bold", fontsize=9.5)
-    ax2.text(1, rev_b_tot / 2, f"{rev_b_tot:.2f}M\n(100%)\ntừ 1.805 người", ha="center", va="center", color="white", fontweight="bold", fontsize=9.5)
+    ax2.text(
+        0,
+        rev_a_std / 2,
+        f"{_fmt_vi(rev_a_std, 2)} tr (10,6%)",
+        ha="center",
+        va="center",
+        color="white",
+        fontweight="bold",
+        fontsize=8.8,
+    )
+    ax2.text(
+        0,
+        rev_a_std + rev_a_whale / 2,
+        f"{_fmt_vi(rev_a_whale, 2)} triệu\n(89,4%)\nchỉ từ 123 VIP",
+        ha="center",
+        va="center",
+        color="white",
+        fontweight="bold",
+        fontsize=9.5,
+    )
+    ax2.text(
+        1,
+        rev_b_tot / 2,
+        f"{_fmt_vi(rev_b_tot, 2)} triệu\n(100%)\ntừ 1.805 người",
+        ha="center",
+        va="center",
+        color="white",
+        fontweight="bold",
+        fontsize=9.5,
+    )
 
     fig.suptitle(
-        "Rủi ro tập trung: 89,4% doanh thu Nhóm A nằm ở 123 tài khoản VIP (Gini = 0,841 vs 0,110 ở Nhóm B)",
-        fontsize=13,
+        "Rủi ro tập trung: 89,4% doanh thu Nhóm A nằm ở 123 tài khoản VIP (Gini = 0,841 so với 0,110 ở Nhóm B)",
+        fontsize=12.8,
         fontweight="bold",
         y=0.96,
     )
@@ -373,7 +374,6 @@ def plot_sensitivity_and_deciles(
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 5.2))
     fig.subplots_adjust(wspace=0.28, top=0.80)
 
-    # Panel 1: Sensitivity ARPU With vs Without 123 Whales
     arpu_a_with = summary["kpis"]["group_a"]["arpu"]
     arpu_b = summary["kpis"]["group_b"]["arpu"]
     arpu_a_no_whale = summary["sensitivity"]["without_a_whales"]["arpu_a_remaining"]
@@ -394,15 +394,14 @@ def plot_sensitivity_and_deciles(
 
     for b in bars_a:
         val = b.get_height()
-        ax1.text(b.get_x() + b.get_width() / 2, val + 0.6, f"{val:.2f}", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
+        ax1.text(b.get_x() + b.get_width() / 2, val + 0.6, _fmt_vi(val, 2), ha="center", va="bottom", fontweight="bold", fontsize=9.5)
     for b in bars_b:
         val = b.get_height()
-        ax1.text(b.get_x() + b.get_width() / 2, val + 0.6, f"{val:.2f}", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
+        ax1.text(b.get_x() + b.get_width() / 2, val + 0.6, _fmt_vi(val, 2), ha="center", va="bottom", fontweight="bold", fontsize=9.5)
 
     ax1.text(0, 30.8, "+5,26%\n(p = 0,533)", ha="center", fontsize=8.8, color=GRAY_MUTED, fontweight="bold")
-    ax1.text(1, 30.8, "+889,7%\n(p < 1e-300)", ha="center", fontsize=8.8, color=TEAL, fontweight="bold")
+    ax1.text(1, 30.8, "+889,7%\n(p < 0,001)", ha="center", fontsize=8.8, color=TEAL, fontweight="bold")
 
-    # Panel 2: Decile Randomization & Whale Scatter Check
     idx = np.arange(len(deciles_df))
     ax2_twin = ax2.twinx()
 
@@ -412,15 +411,15 @@ def plot_sensitivity_and_deciles(
 
     ax2.set_xticks(idx)
     ax2.set_xticklabels(deciles_df["decile"])
-    ax2.set_xlabel("Phân vị theo user_id (D1: ID nhỏ nhất → D10: ID lớn nhất)")
+    ax2.set_xlabel("Phân vị theo user_id (D1: ID nhỏ nhất -> D10: ID lớn nhất)")
     ax2.set_ylabel("Số lượng VIP Nhóm A mỗi phân vị", color=CRIMSON)
-    ax2_twin.set_ylabel("Tỷ lệ traffic Nhóm B (%)", color=NAVY)
+    ax2_twin.set_ylabel("Tỷ lệ phân bổ Nhóm B (%)", color=NAVY)
     ax2.set_ylim(0, 30)
     ax2_twin.set_ylim(47.5, 52.8)
     ax2.grid(axis="y", color=GRID_COLOR, linestyle="--", linewidth=0.7, zorder=0)
     ax2.spines["top"].set_visible(False)
     ax2_twin.spines["top"].set_visible(False)
-    ax2.set_title("Kiểm tra ngẫu nhiên hóa & phân bố VIP theo user_id", pad=10)
+    ax2.set_title("Kiểm tra ngẫu nhiên hóa và phân bố VIP theo user_id", pad=10)
 
     handles = [bar_w, line_b[0]]
     labels = ["Số VIP (>37k) ở Nhóm A", "Tỷ lệ phân bổ vào Nhóm B (%)"]
@@ -431,17 +430,17 @@ def plot_sensitivity_and_deciles(
     ax2.text(
         0.5,
         0.85,
-        f"Traffic 50/50 cân bằng (p = {bal_p:.3f}) | 123 VIP rải đều D1–D10 (p = {whale_p:.3f})",
+        f"Lưu lượng 50/50 cân bằng (p = {_fmt_vi(bal_p, 3)}) | 123 VIP rải đều D1-D10 (p = {_fmt_vi(whale_p, 3)})",
         transform=ax2.transAxes,
         ha="center",
         va="top",
-        fontsize=8.5,
+        fontsize=8.4,
         bbox={"boxstyle": "round,pad=0.32", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
     )
 
     fig.suptitle(
-        "Phân tích độ nhạy & kiểm tra ngẫu nhiên hóa: Chỉ cần 8 VIP ở Nhóm A là đủ xóa sạch chênh lệch 285k",
-        fontsize=13,
+        "Phân tích độ nhạy và ngẫu nhiên hóa: Chỉ cần 8 VIP ở Nhóm A là đủ xóa sạch chênh lệch 285.414",
+        fontsize=12.8,
         fontweight="bold",
         y=0.96,
     )

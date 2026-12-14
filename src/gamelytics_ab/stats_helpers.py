@@ -278,3 +278,21 @@ def bootstrap_stat_diff_ci(
         "ci_low": float(low),
         "ci_high": float(high),
     }
+
+
+def benjamini_hochberg_fdr(
+    p_values: Sequence[float], alpha: float = 0.05
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return (adjusted_q_values, rejected_null_mask) via Benjamini-Hochberg FDR."""
+    p = np.asarray(p_values, dtype=float)
+    m = p.size
+    if m == 0:
+        return np.array([]), np.array([], dtype=bool)
+    order = np.argsort(p)
+    ranked_p = p[order]
+    ranks = np.arange(1, m + 1, dtype=float)
+    q_sorted = np.minimum.accumulate((ranked_p * m / ranks)[::-1])[::-1]
+    q_sorted = np.clip(q_sorted, 0.0, 1.0)
+    q_vals = np.empty_like(q_sorted)
+    q_vals[order] = q_sorted
+    return q_vals, q_vals <= alpha

@@ -5,8 +5,10 @@ Author: Bùi Nhất Phong (bnphongdata)
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import duckdb
 import numpy as np
 import pytest
 
@@ -70,3 +72,23 @@ def test_dataset_audit_reconciliation() -> None:
     assert audit["duplicate_user_ids"] == 0
     assert audit["cross_group_users"] == 0
     assert float(df["revenue"].sum()) == pytest.approx(10557792.0)
+
+
+def test_sql_scripts_and_metrics_summary_parity() -> None:
+    root = Path(__file__).resolve().parents[1]
+    csv_path = root / "ab_test.csv"
+    metrics_path = root / "reports" / "outputs" / "metrics_summary.json"
+    if not csv_path.exists() or not metrics_path.exists():
+        pytest.skip("Dataset or metrics_summary.json missing")
+
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    assert metrics["sql_cross_validation"]["all_checks_matched"] is True
+    assert metrics["sql_cross_validation"]["max_numeric_diff"] == 0.0
+
+    # Verify sql/02_cleaning.sql executes cleanly in DuckDB
+    con = duckdb.connect(database=":memory:")
+    sql_clean = (root / "sql" / "02_cleaning.sql").read_text(encoding="utf-8")
+    con.execute(sql_clean)
+    row = con.execute("SELECT COUNT(*), SUM(revenue), SUM(is_whale) FROM ab_test_clean").fetchone()
+    con.close()
+    assert row == (404770, 10557792, 123)

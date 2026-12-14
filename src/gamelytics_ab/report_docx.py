@@ -1,6 +1,6 @@
-"""Generate concise Vietnamese executive DOCX report for Gamelytics A/B test.
+"""Tạo báo cáo Word (.docx) phân tích thử nghiệm A/B cho lãnh đạo và đội sản phẩm.
 
-Author: Bùi Nhất Phong (bnphongdata)
+Tác giả: Bùi Nhất Phong (bnphongdata)
 """
 
 from __future__ import annotations
@@ -23,12 +23,21 @@ DARK_TEXT = RGBColor(15, 23, 42)
 MUTED_TEXT = RGBColor(100, 116, 139)
 
 
+def _fmt_vi(val: float, decimals: int = 2, signed: bool = False) -> str:
+    """Format numeric value using Vietnamese separators (dot thousands, comma decimals)."""
+    prefix = "+" if signed and val > 0 else ""
+    s = f"{val:,.{decimals}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"{prefix}{s}"
+
+
 def _set_cell_bg(cell: Any, hex_color: str) -> None:
     shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
     cell._tc.get_or_add_tcPr().append(shading)
 
 
-def _set_cell_margins(cell: Any, top: int = 80, bottom: int = 80, left: int = 110, right: int = 110) -> None:
+def _set_cell_margins(
+    cell: Any, top: int = 80, bottom: int = 80, left: int = 110, right: int = 110
+) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     tc_mar = OxmlElement("w:tcMar")
     for side, val in [("top", top), ("bottom", bottom), ("left", left), ("right", right)]:
@@ -44,7 +53,6 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.style = "Table Grid"
 
-    # Header
     for j, h in enumerate(headers):
         cell = table.rows[0].cells[j]
         _set_cell_bg(cell, "1E3A5F")
@@ -57,7 +65,6 @@ def _add_styled_table(doc: Document, headers: list[str], rows: list[list[str]]) 
         run.font.size = Pt(9.5)
         run.font.color.rgb = RGBColor(255, 255, 255)
 
-    # Body
     for i, row_vals in enumerate(rows):
         bg = "F8FAFC" if i % 2 == 1 else "FFFFFF"
         for j, val in enumerate(row_vals):
@@ -86,7 +93,9 @@ def _add_heading(doc: Document, text: str, level: int = 1) -> None:
     p.paragraph_format.space_after = Pt(4)
 
 
-def _add_callout(doc: Document, title: str, body: str, bg_hex: str = "EFF6FF", accent: RGBColor = NAVY) -> None:
+def _add_callout(
+    doc: Document, title: str, body: str, bg_hex: str = "EFF6FF", accent: RGBColor = NAVY
+) -> None:
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = tbl.rows[0].cells[0]
@@ -128,7 +137,7 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
     """Create executive-ready Vietnamese DOCX report."""
     doc = Document()
     doc.core_properties.author = "Bùi Nhất Phong (bnphongdata)"
-    doc.core_properties.title = "Báo Cáo Phân Tích Thử Nghiệm A/B — Gamelytics Mobile Analytics"
+    doc.core_properties.title = "Báo Cáo Phân Tích Thử Nghiệm A/B Gamelytics Mobile Analytics"
 
     normal_style = doc.styles["Normal"]
     normal_style.font.name = "Calibri"
@@ -143,31 +152,17 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
 
         header_p = section.header.paragraphs[0]
         header_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        hr = header_p.add_run("Gamelytics Mobile Analytics | Đánh giá A/B Test | Tác giả: Bùi Nhất Phong")
+        hr = header_p.add_run(
+            "Gamelytics Mobile Analytics | Đánh giá thử nghiệm A/B | Tác giả: Bùi Nhất Phong"
+        )
         hr.font.size = Pt(8.5)
         hr.font.color.rgb = MUTED_TEXT
 
         footer_p = section.footer.paragraphs[0]
         footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        fr = footer_p.add_run("Bùi Nhất Phong (bnphongdata) — Phân tích dữ liệu & Kiểm định thống kê")
+        fr = footer_p.add_run("Bùi Nhất Phong (bnphongdata)")
         fr.font.size = Pt(8.5)
         fr.font.color.rgb = MUTED_TEXT
-
-    # Title block
-    p_title = doc.add_paragraph()
-    p_title.paragraph_format.space_after = Pt(2)
-    rt = p_title.add_run("BÁO CÁO PHÂN TÍCH THỬ NGHIỆM A/B — GAMELYTICS MOBILE ANALYTICS")
-    rt.bold = True
-    rt.font.size = Pt(15)
-    rt.font.color.rgb = NAVY
-
-    p_sub = doc.add_paragraph()
-    p_sub.paragraph_format.space_after = Pt(10)
-    rs = p_sub.add_run(
-        "Quy mô: 404.770 người dùng (Nhóm A: 202.103 | Nhóm B: 202.667)  •  Tác giả: Bùi Nhất Phong (bnphongdata)"
-    )
-    rs.font.size = Pt(10)
-    rs.font.color.rgb = MUTED_TEXT
 
     kpis = summary["kpis"]
     ga = kpis["group_a"]
@@ -177,65 +172,100 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
     ht_arppu = summary["hypothesis_tests"]["arppu_payers_only"]
     sens = summary["sensitivity"]
     no_w = sens["without_a_whales"]
+    p99_w = sens["winsorize_p99_payers"]
+    split_h = sens["split_half_uid_parity"]
     bridge = sens["whale_sensitivity_bridge"]
+    pa_std = summary["distributions"]["payers_a_standard"]
+    pa_whl = summary["distributions"]["payers_a_whale"]
+    pb_dist = summary["distributions"]["payers_b"]
+    srm = summary["experiment_validity"]["srm_50_50"]
+    audit = summary["data_audit"]
 
-    # 1. Executive Summary
-    _add_heading(doc, "1. Tóm Tắt Điều Hành (Executive Summary)", level=1)
+    p_title = doc.add_paragraph()
+    p_title.paragraph_format.space_after = Pt(2)
+    rt = p_title.add_run("BÁO CÁO PHÂN TÍCH THỬ NGHIỆM A/B: GAMELYTICS MOBILE ANALYTICS")
+    rt.bold = True
+    rt.font.size = Pt(15)
+    rt.font.color.rgb = NAVY
+
+    p_sub = doc.add_paragraph()
+    p_sub.paragraph_format.space_after = Pt(10)
+    rs = p_sub.add_run(
+        f"Quy mô: {_fmt_vi(audit['raw_rows'], 0)} người dùng "
+        f"(Nhóm A: {_fmt_vi(ga['users'], 0)} | Nhóm B: {_fmt_vi(gb['users'], 0)})  |  "
+        "Tác giả: Bùi Nhất Phong (bnphongdata)"
+    )
+    rs.font.size = Pt(10)
+    rs.font.color.rgb = MUTED_TEXT
+
+    # 1. Tóm tắt kết quả & Khuyến nghị chính
+    _add_heading(doc, "1. Tóm Tắt Kết Quả & Khuyến Nghị Chính", level=1)
     _add_callout(
         doc,
-        "KHUYẾN NGHỊ CHÍNH: CHƯA TRIỂN KHAI ĐẠI TRÀ PHƯƠNG ÁN B — CẦN KIỂM TRA 123 TÀI KHOẢN VIP Ở NHÓM A",
+        "KHUYẾN NGHỊ: TẠM HOÃN TRIỂN KHAI ĐẠI TRÀ NHÓM B, XÁC MINH GẤP 123 TÀI KHOẢN VIP Ở NHÓM A",
         (
-            f"Nhìn bề mặt, Nhóm B mang lại tổng doanh thu cao hơn ({gb['total_revenue']:,.0f} so với {ga['total_revenue']:,.0f}, "
-            f"+{ht_arpu['welch_t']['rel_lift_pct']:.2f}% ARPU), nhưng mức chênh lệch này KHÔNG có ý nghĩa thống kê "
-            f"(Welch p = {ht_arpu['welch_t']['p_value']:.3f}; Bootstrap 95% CI: [{ht_arpu['bootstrap_5000_mean_diff']['ci_low']:+.2f}; "
-            f"{ht_arpu['bootstrap_5000_mean_diff']['ci_high']:+.2f}]). Ngược lại, tỷ lệ chuyển đổi trả phí của Nhóm B giảm "
-            f"{abs(ht_cr['diff_pp']):.3f} điểm % (p = {ht_cr['p_value']:.3f}).\n\n"
-            f"Nguyên nhân gốc rễ nằm ở cấu trúc chi tiêu cực đoan của Nhóm A: chỉ 123 tài khoản VIP (0,06% người dùng nhóm A) "
-            f"chi từ 37.293–37.433 đã tạo tới 89,4% tổng doanh thu Nhóm A (4,59M). Trong khi đó, Nhóm B có đúng 1.805 người trả phí "
-            f"chi tiêu đều trong khung 2.000–4.000 (gấp ~10 lần nhóm phổ thông A nhưng hoàn toàn vắng bóng nhóm 37k). "
-            f"Chỉ cần nhóm A phát sinh thêm {bridge['break_even_whales_to_flip_result']} tài khoản VIP là toàn bộ lợi thế "
-            f"+{bridge['net_total_rev_diff_b_minus_a']:,.0f} của Nhóm B sẽ bị xóa sạch."
+            f"Nhóm B có tổng doanh thu cao hơn Nhóm A ({_fmt_vi(gb['total_revenue'], 0)} so với "
+            f"{_fmt_vi(ga['total_revenue'], 0)}, ARPU tăng {_fmt_vi(ht_arpu['welch_t']['rel_lift_pct'], 2, True)}%), "
+            f"nhưng mức chênh lệch này chưa có ý nghĩa thống kê (Welch p = {_fmt_vi(ht_arpu['welch_t']['p_value'], 3)}; "
+            f"Bootstrap 95% CI: [{_fmt_vi(ht_arpu['bootstrap_5000_mean_diff']['ci_low'], 2)}; "
+            f"{_fmt_vi(ht_arpu['bootstrap_5000_mean_diff']['ci_high'], 2, True)}]). "
+            f"Ở chiều ngược lại, tỷ lệ chuyển đổi trả phí ở Nhóm B giảm {_fmt_vi(abs(ht_cr['diff_pp']), 3)} điểm % "
+            f"(p = {_fmt_vi(ht_cr['p_value'], 3)}).\n\n"
+            f"Nguyên nhân nằm ở cấu trúc chi tiêu cực đoan tại Nhóm A: chỉ {_fmt_vi(ga['whale_payers_count'], 0)} tài khoản VIP "
+            f"({_fmt_vi(ga['whale_payers_user_share_pct'], 2)}% người dùng A) chi từ {_fmt_vi(pa_whl['min'], 0)} đến "
+            f"{_fmt_vi(pa_whl['max'], 0)} đã tạo tới {_fmt_vi(ga['whale_payers_rev_share_pct'], 1)}% tổng doanh thu Nhóm A "
+            f"({_fmt_vi(ga['whale_payers_revenue'], 0)}). Trong khi đó, Nhóm B có {_fmt_vi(gb['payers'], 0)} người trả phí "
+            f"chi tiêu đều trong dải {_fmt_vi(pb_dist['min'], 0)}-{_fmt_vi(pb_dist['max'], 0)} (gấp gần 10 lần nhóm phổ thông A), "
+            f"nhưng hoàn toàn vắng bóng giao dịch trên {_fmt_vi(pb_dist['max'], 0)}. "
+            f"Chỉ cần Nhóm A phát sinh thêm {bridge['break_even_whales_to_flip_result']} tài khoản VIP là toàn bộ lợi thế "
+            f"{_fmt_vi(bridge['net_total_rev_diff_b_minus_a'], 0, True)} của Nhóm B bị xóa sạch."
         ),
         bg_hex="FEF2F2",
         accent=CRIMSON,
     )
 
-    # 2. Data Quality & Experiment Validity
-    _add_heading(doc, "2. Kiểm Tra Độ Tin Cậy Dữ Liệu & Thiết Kế Thí Nghiệm", level=1)
-    srm = summary["experiment_validity"]["srm_50_50"]
-    audit = summary["data_audit"]
+    # 2. Chất lượng dữ liệu & Thiết kế thí nghiệm
+    _add_heading(doc, "2. Chất Lượng Dữ Liệu & Tính Hợp Lệ Thí Nghiệm", level=1)
     doc.add_paragraph(
-        f"Tập dữ liệu ab_test.csv gồm {audit['raw_rows']:,} dòng tương ứng đúng {audit['unique_users']:,} người dùng duy nhất "
-        f"(user_id liên tục từ {audit['user_id_min']:,} đến {audit['user_id_max']:,}), không có giá trị trống, không trùng lặp ID, "
-        f"không có người dùng bị gán chéo nhóm và không có doanh thu âm. Tổng doanh thu trước và sau kiểm tra khớp tuyệt đối ở mức "
-        f"{audit['total_revenue_clean']:,.0f}."
+        f"Tệp ab_test.csv chứa {_fmt_vi(audit['raw_rows'], 0)} dòng tương ứng {_fmt_vi(audit['unique_users'], 0)} người dùng duy nhất "
+        f"(user_id liên tục từ {_fmt_vi(audit['user_id_min'], 0)} đến {_fmt_vi(audit['user_id_max'], 0)}). "
+        f"Dữ liệu không có giá trị trống, không trùng lặp ID, không có người dùng ở cả hai nhóm và không có giao dịch âm. "
+        f"Tổng doanh thu khớp tuyệt đối trước và sau chuẩn hóa bằng cả Python lẫn DuckDB SQL ở mức "
+        f"{_fmt_vi(audit['total_revenue_clean'], 0)} đơn vị."
     )
     _add_styled_table(
         doc,
-        ["Kiểm tra hợp lệ thí nghiệm", "Kết quả đo được", "Ngưỡng chuẩn", "Đánh giá"],
+        ["Hạng mục kiểm tra", "Kết quả đo được", "Ngưỡng chuẩn", "Đánh giá"],
         [
             [
-                "Sample Ratio Mismatch (SRM 50/50)",
-                f"A: {ga['users']:,} (49,93%) | B: {gb['users']:,} (50,07%), p = {srm['p_value']:.3f}",
+                "Kiểm tra SRM (tỷ lệ chia 50/50)",
+                f"A: {_fmt_vi(ga['users'], 0)} (49,93%) | B: {_fmt_vi(gb['users'], 0)} (50,07%), p = {_fmt_vi(srm['p_value'], 3)}",
                 "p > 0,01",
-                "ĐẠT — Chia lưu lượng cân bằng",
+                "Đạt, chia lưu lượng cân bằng",
             ],
             [
-                "Phân bổ đều theo 10 phân vị user_id",
-                f"Chi-square = {summary['experiment_validity']['decile_traffic_balance_chi2']:.2f}, p = {summary['experiment_validity']['decile_traffic_balance_p_value']:.3f}",
+                "Cân bằng theo 10 phân vị ID",
+                f"Chi-square = {_fmt_vi(summary['experiment_validity']['decile_traffic_balance_chi2'], 2)}, "
+                f"p = {_fmt_vi(summary['experiment_validity']['decile_traffic_balance_p_value'], 3)}",
                 "p > 0,05",
-                "ĐẠT — Không bị lệch theo thứ tự ID",
+                "Đạt, không lệch theo dải ID",
             ],
             [
-                "Phân bổ 123 VIP Nhóm A qua 10 phân vị ID",
-                f"Rải từ 4–21 VIP/phân vị, p = {summary['experiment_validity']['whale_decile_uniformity_p_value']:.3f}",
+                "Phân bố 123 VIP qua 10 phân vị ID",
+                f"Rải từ 4 đến 21 VIP mỗi phân vị, p = {_fmt_vi(summary['experiment_validity']['whale_decile_uniformity_p_value'], 3)}",
                 "p > 0,05",
-                "ĐẠT — VIP xuất hiện rải rác, không phải lỗi 1 cụm ID",
+                "Đạt, không phải lỗi 1 cụm ID",
+            ],
+            [
+                "Đối chiếu chéo DuckDB SQL vs Python",
+                f"Chênh lệch tối đa = {_fmt_vi(summary['sql_cross_validation']['max_numeric_diff'], 1)}",
+                "Sai lệch = 0",
+                "Đạt, khớp tuyệt đối",
             ],
         ],
     )
 
-    # 3. Core Metrics & Hypothesis Tests
+    # 3. Kết quả kiểm định chỉ số chính
     _add_heading(doc, "3. So Sánh Chỉ Số Chính & Kiểm Định Thống Kê", level=1)
     _add_styled_table(
         doc,
@@ -243,52 +273,52 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
         [
             [
                 "Số người dùng",
-                f"{ga['users']:,}",
-                f"{gb['users']:,}",
-                f"+{gb['users'] - ga['users']:,}",
-                "SRM p = 0,375 (cân bằng)",
+                _fmt_vi(ga["users"], 0),
+                _fmt_vi(gb["users"], 0),
+                _fmt_vi(gb["users"] - ga["users"], 0, True),
+                f"SRM p = {_fmt_vi(srm['p_value'], 3)}",
             ],
             [
                 "Số người trả phí",
-                f"{ga['payers']:,}",
-                f"{gb['payers']:,}",
-                f"{gb['payers'] - ga['payers']:,}",
-                "A gồm 1.805 phổ thông + 123 VIP",
+                _fmt_vi(ga["payers"], 0),
+                _fmt_vi(gb["payers"], 0),
+                _fmt_vi(gb["payers"] - ga["payers"], 0),
+                f"A gồm {_fmt_vi(ga['standard_payers_count'], 0)} phổ thông + {_fmt_vi(ga['whale_payers_count'], 0)} VIP",
             ],
             [
                 "Tỷ lệ chuyển đổi (CR)",
-                f"{ga['conversion_rate_pct']:.3f}%",
-                f"{gb['conversion_rate_pct']:.3f}%",
-                f"{ht_cr['diff_pp']:+.3f} đ% ({ht_cr['relative_lift_pct']:+.2f}%)",
-                f"z = {ht_cr['z_statistic']:.2f}, p = {ht_cr['p_value']:.3f} (Có ý nghĩa)",
+                f"{_fmt_vi(ga['conversion_rate_pct'], 3)}%",
+                f"{_fmt_vi(gb['conversion_rate_pct'], 3)}%",
+                f"{_fmt_vi(ht_cr['diff_pp'], 3, True)} điểm % ({_fmt_vi(ht_cr['relative_lift_pct'], 2)}%)",
+                f"z = {_fmt_vi(ht_cr['z_statistic'], 2)}, p = {_fmt_vi(ht_cr['p_value'], 3)} (Có ý nghĩa)",
             ],
             [
                 "Tổng doanh thu",
-                f"{ga['total_revenue']:,.0f}",
-                f"{gb['total_revenue']:,.0f}",
-                f"+{bridge['net_total_rev_diff_b_minus_a']:,.0f} (+5,56%)",
+                _fmt_vi(ga["total_revenue"], 0),
+                _fmt_vi(gb["total_revenue"], 0),
+                f"{_fmt_vi(bridge['net_total_rev_diff_b_minus_a'], 0, True)} (+5,56%)",
                 "Chưa đủ tin cậy thống kê",
             ],
             [
                 "ARPU (Doanh thu / người dùng)",
-                f"{ga['arpu']:.2f} (SD: {summary['distributions']['all_users_a']['std']:.1f})",
-                f"{gb['arpu']:.2f} (SD: {summary['distributions']['all_users_b']['std']:.1f})",
-                f"{ht_arpu['welch_t']['diff_b_minus_a']:+.2f} ({ht_arpu['welch_t']['rel_lift_pct']:+.2f}%)",
-                f"Welch p = {ht_arpu['welch_t']['p_value']:.3f}; Boot 95% CI [{ht_arpu['bootstrap_5000_mean_diff']['ci_low']:+.2f}; {ht_arpu['bootstrap_5000_mean_diff']['ci_high']:+.2f}]",
+                f"{_fmt_vi(ga['arpu'], 2)} (SD: {_fmt_vi(summary['distributions']['all_users_a']['std'], 1)})",
+                f"{_fmt_vi(gb['arpu'], 2)} (SD: {_fmt_vi(summary['distributions']['all_users_b']['std'], 1)})",
+                f"{_fmt_vi(ht_arpu['welch_t']['diff_b_minus_a'], 2, True)} ({_fmt_vi(ht_arpu['welch_t']['rel_lift_pct'], 2, True)}%)",
+                f"Welch p = {_fmt_vi(ht_arpu['welch_t']['p_value'], 3)}; Boot CI [{_fmt_vi(ht_arpu['bootstrap_5000_mean_diff']['ci_low'], 2)}; {_fmt_vi(ht_arpu['bootstrap_5000_mean_diff']['ci_high'], 2, True)}]",
             ],
             [
                 "ARPPU Trung bình (người trả phí)",
-                f"{ga['arppu']:,.2f}",
-                f"{gb['arppu']:,.2f}",
-                f"{ht_arppu['welch_t']['diff_b_minus_a']:+,.2f} (+{ht_arppu['welch_t']['rel_lift_pct']:.2f}%)",
-                f"Welch p = {ht_arppu['welch_t']['p_value']:.3f}; Boot 95% CI [{ht_arppu['bootstrap_5000_mean_diff']['ci_low']:+,.1f}; {ht_arppu['bootstrap_5000_mean_diff']['ci_high']:+,.1f}]",
+                _fmt_vi(ga["arppu"], 2),
+                _fmt_vi(gb["arppu"], 2),
+                f"{_fmt_vi(ht_arppu['welch_t']['diff_b_minus_a'], 2, True)} (+{_fmt_vi(ht_arppu['welch_t']['rel_lift_pct'], 2)}%)",
+                f"Welch p = {_fmt_vi(ht_arppu['welch_t']['p_value'], 3)}; Boot CI [{_fmt_vi(ht_arppu['bootstrap_5000_mean_diff']['ci_low'], 1)}; {_fmt_vi(ht_arppu['bootstrap_5000_mean_diff']['ci_high'], 1, True)}]",
             ],
             [
                 "ARPPU Trung vị & IQR",
-                f"{summary['distributions']['payers_a']['median']:,.0f} (IQR: {summary['distributions']['payers_a']['iqr']:,.0f})",
-                f"{summary['distributions']['payers_b']['median']:,.0f} (IQR: {summary['distributions']['payers_b']['iqr']:,.0f})",
-                f"+{ht_arppu['bootstrap_5000_median_diff']['observed_diff_b_minus_a']:,.0f}",
-                f"Mann-Whitney p < 0,001; Cliff's |δ| = {abs(ht_arppu['mann_whitney']['cliffs_delta']):.3f} (Lớn)",
+                f"{_fmt_vi(summary['distributions']['payers_a']['median'], 0)} (IQR: {_fmt_vi(summary['distributions']['payers_a']['iqr'], 0)})",
+                f"{_fmt_vi(summary['distributions']['payers_b']['median'], 0)} (IQR: {_fmt_vi(summary['distributions']['payers_b']['iqr'], 0)})",
+                _fmt_vi(ht_arppu["bootstrap_5000_median_diff"]["observed_diff_b_minus_a"], 0, True),
+                f"Mann-Whitney p < 0,001; Cliff |delta| = {_fmt_vi(abs(ht_arppu['mann_whitney']['cliffs_delta']), 3)} (Lớn)",
             ],
         ],
     )
@@ -298,78 +328,95 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
         "Hình 1: So sánh ARPU (trái) và tỷ lệ chuyển đổi trả phí kèm khoảng tin cậy Wilson 95% (phải).",
     )
 
-    # 4. Bimodal Forensics & Sensitivity
-    _add_heading(doc, "4. Phân Tích Cấu Trúc Ẩn, Rủi Ro Tập Trung & Độ Nhạy", level=1)
+    # 4. Cấu trúc phân phối & Kiểm chứng độ nhạy
+    _add_heading(doc, "4. Phân Tích Phân Phối Ẩn, Rủi Ro Tập Trung & Độ Nhạy", level=1)
     doc.add_paragraph(
-        "Điểm bất thường lớn nhất chỉ lộ ra khi kiểm tra phân phối chi tiêu của người trả phí thay vì chỉ nhìn số trung bình:"
+        f"Trong Nhóm A, toàn bộ {_fmt_vi(ga['payers'], 0)} người trả phí bị chia thành hai vùng rời rạc với khoảng trống tuyệt đối "
+        f"từ {_fmt_vi(pa_std['max'], 0)} đến {_fmt_vi(pa_whl['min'], 0)}: {_fmt_vi(ga['standard_payers_count'], 0)} người phổ thông "
+        f"chi từ {_fmt_vi(pa_std['min'], 0)} đến {_fmt_vi(pa_std['max'], 0)} (trung vị {_fmt_vi(pa_std['median'], 0)}, tổng "
+        f"{_fmt_vi(ga['standard_payers_revenue'], 0)} hay {_fmt_vi(ga['standard_payers_rev_share_pct'], 1)}% doanh thu A) và "
+        f"{_fmt_vi(ga['whale_payers_count'], 0)} VIP chi {_fmt_vi(pa_whl['min'], 0)} đến {_fmt_vi(pa_whl['max'], 0)} (trung vị "
+        f"{_fmt_vi(pa_whl['median'], 0)}, tổng {_fmt_vi(ga['whale_payers_revenue'], 0)} hay {_fmt_vi(ga['whale_payers_rev_share_pct'], 1)}% "
+        f"doanh thu A). Hệ số bất bình đẳng Gini trong nhóm trả phí A lên tới {_fmt_vi(summary['distributions']['payers_a']['gini'], 3)}, "
+        f"so với mức đồng đều {_fmt_vi(pb_dist['gini'], 3)} ở Nhóm B."
     )
-    pa_std = summary["distributions"]["payers_a_standard"]
-    pa_whl = summary["distributions"]["payers_a_whale"]
-    pb_dist = summary["distributions"]["payers_b"]
-    bullets = [
-        (
-            f"Nhóm A bị tách thành 2 nhóm hoàn toàn rời rạc: {ga['standard_payers_count']:,} người trả phí phổ thông "
-            f"chi từ {pa_std['min']:,.0f}–{pa_std['max']:,.0f} (trung vị {pa_std['median']:,.0f}; tổng {ga['standard_payers_revenue']:,.0f} "
-            f"— chỉ chiếm {ga['standard_payers_rev_share_pct']:.1f}% doanh thu A) và {ga['whale_payers_count']:,} tài khoản VIP "
-            f"chi từ {pa_whl['min']:,.0f}–{pa_whl['max']:,.0f} (trung vị {pa_whl['median']:,.0f}; tổng {ga['whale_payers_revenue']:,.0f} "
-            f"— chiếm tới {ga['whale_payers_rev_share_pct']:.1f}% doanh thu A). Không có bất kỳ ai ở Nhóm A chi từ 401 đến 37.292."
-        ),
-        (
-            f"Nhóm B có đúng {gb['payers']:,} người trả phí, toàn bộ chi tiêu đều đặn trong vùng "
-            f"{pb_dist['min']:,.0f}–{pb_dist['max']:,.0f} (trung vị {pb_dist['median']:,.0f}; "
-            f"hệ số Gini = {pb_dist['gini']:.3f} so với {summary['distributions']['payers_a']['gini']:.3f} ở Nhóm A). "
-            f"Mức chi tiêu nhóm phổ thông tăng ~10 lần, nhưng không có bất kỳ giao dịch nào vượt quá {pb_dist['max']:,.0f}."
-        ),
-        (
-            f"Đảo chiều kết luận khi kiểm tra độ nhạy: Nếu 123 tài khoản VIP ở Nhóm A là dữ liệu lỗi/bất thường trước thử nghiệm "
-            f"và được loại bỏ, tỷ lệ chuyển đổi hai nhóm gần như bằng nhau ({no_w['conversion_test']['rate_a']*100:.3f}% vs "
-            f"{no_w['conversion_test']['rate_b']*100:.3f}%, p = {no_w['conversion_test']['p_value']:.3f}), còn ARPU của Nhóm B "
-            f"vượt trội +{no_w['arpu_welch']['rel_lift_pct']:.1f}% ({gb['arpu']:.2f} vs {no_w['arpu_a_remaining']:.2f}, p < 1e-300). "
-            f"Ngược lại, nếu 123 VIP là khách chi thật, phương án B đã làm mất 4,59M từ tệp VIP và chỉ bù lại được 4,88M từ tệp phổ thông."
-        ),
-    ]
-    for b in bullets:
-        p = doc.add_paragraph(b, style="List Bullet")
-        p.paragraph_format.space_after = Pt(3)
+    _add_styled_table(
+        doc,
+        ["Kịch bản độ nhạy", "ARPU A", "ARPU B", "Chênh lệch (B - A)", "p-value & Kết luận"],
+        [
+            [
+                "Toàn bộ dữ liệu (Gốc)",
+                _fmt_vi(ga["arpu"], 2),
+                _fmt_vi(gb["arpu"], 2),
+                f"{_fmt_vi(ht_arpu['welch_t']['diff_b_minus_a'], 2, True)} ({_fmt_vi(ht_arpu['welch_t']['rel_lift_pct'], 2, True)}%)",
+                f"p = {_fmt_vi(ht_arpu['welch_t']['p_value'], 3)} (Chưa đủ tin cậy)",
+            ],
+            [
+                "Loại trừ 123 VIP ở Nhóm A",
+                _fmt_vi(no_w["arpu_a_remaining"], 2),
+                _fmt_vi(gb["arpu"], 2),
+                f"{_fmt_vi(no_w['arpu_welch']['diff_b_minus_a'], 2, True)} ({_fmt_vi(no_w['arpu_welch']['rel_lift_pct'], 1, True)}%)",
+                "p < 0,001 (B thắng áp đảo; CR hòa 0,894% vs 0,891%)",
+            ],
+            [
+                "Chặn trần P99 người trả phí",
+                _fmt_vi(p99_w["arpu_welch"]["mean_a"], 2),
+                _fmt_vi(p99_w["arpu_welch"]["mean_b"], 2),
+                f"{_fmt_vi(p99_w['arpu_welch']['diff_b_minus_a'], 2, True)} ({_fmt_vi(p99_w['arpu_welch']['rel_lift_pct'], 2, True)}%)",
+                f"p = {_fmt_vi(p99_w['arpu_welch']['p_value'], 3)} (Chặn P99 không xóa được cụm 6,4% VIP)",
+            ],
+            [
+                "Chẻ đôi user_id lẻ / chẵn",
+                f"{_fmt_vi(split_h['odd_uid_arpu_a'], 2)} / {_fmt_vi(split_h['even_uid_arpu_a'], 2)}",
+                f"{_fmt_vi(split_h['odd_uid_arpu_b'], 2)} / {_fmt_vi(split_h['even_uid_arpu_b'], 2)}",
+                "Nhất quán cả 2 nửa mẫu",
+                f"p = {_fmt_vi(split_h['odd_uid_welch_p'], 3)} và {_fmt_vi(split_h['even_uid_welch_p'], 3)}",
+            ],
+        ],
+    )
 
     _add_figure(
         doc,
         figures_dir / "fig2_payer_bimodal_chasm.png",
-        "Hình 2: Khoảng trống chi tiêu tuyệt đối (401–37.292) ở Nhóm A và sự dịch chuyển phân khúc sang 2.000–4.000 ở Nhóm B.",
+        "Hình 2: Khoảng trống chi tiêu tuyệt đối (401 - 37.292) ở Nhóm A và sự dịch chuyển phân khúc sang 2.000 - 4.000 ở Nhóm B.",
     )
     _add_figure(
         doc,
         figures_dir / "fig3_lorenz_and_revenue_mix.png",
-        "Hình 3: Đường cong Lorenz (trái) và tỷ trọng đóng góp doanh thu (phải) cho thấy 89,4% doanh thu Nhóm A phụ thuộc vào 123 VIP.",
+        "Hình 3: Đường cong Lorenz (trái) và tỷ trọng đóng góp doanh thu (phải) phản ánh 89,4% doanh thu Nhóm A phụ thuộc 123 VIP.",
     )
     _add_figure(
         doc,
         figures_dir / "fig4_sensitivity_and_deciles.png",
-        "Hình 4: So sánh ARPU trước/sau khi loại 123 VIP (trái) và kiểm tra phân bố lưu lượng + VIP qua 10 phân vị user_id (phải).",
+        "Hình 4: Độ nhạy ARPU khi loại 123 VIP (trái) và kiểm tra tính ngẫu nhiên hóa qua 10 phân vị ID (phải).",
     )
 
-    # 5. Conclusion & What to Do Next
-    _add_heading(doc, "5. Kết Luận & Những Việc Cần Làm (Conclusion & What to Do Next)", level=1)
-    actions = [
-        (
-            "1. Kiểm tra gấp nguồn gốc 123 tài khoản VIP (37.293–37.433) ở Nhóm A: "
-            "Đối chiếu với hệ thống thanh toán (IAP / billing logs) xem đây là giao dịch thật của khách hàng lớn, "
-            "hay là lỗi ghi nhận đơn vị tiền tệ / đơn hàng cũ / tài khoản kiểm thử chỉ lọt vào Nhóm A."
-        ),
-        (
-            "2. Nếu 123 VIP là lỗi dữ liệu (hoặc bất thường kỹ thuật): "
-            "Phương án B là lựa chọn thắng tuyệt đối (+889,7% ARPU trên nhóm phổ thông, tỷ lệ chuyển đổi tương đương 0,891% vs 0,894%). "
-            "Sửa lỗi ghi nhận ở Nhóm A và triển khai Nhóm B."
-        ),
-        (
-            "3. Nếu 123 VIP là khách chi tiền thật: "
-            "KHÔNG triển khai đại trà Nhóm B. Cần kiểm tra xem giao diện/bảng giá mới của Nhóm B có vô tình ẩn hoặc giới hạn các gói nạp cao (>4.000) hay không. "
-            "Khôi phục gói VIP cho tệp chi tiêu cao, đồng thời giữ cấu trúc giá 2.000–4.000 cho người dùng phổ thông và kiểm chứng bằng thử nghiệm giữ lại 10–15% (randomized holdout) trước khi mở 100%."
-        ),
-    ]
-    for act in actions:
-        p = doc.add_paragraph(act)
-        p.paragraph_format.space_after = Pt(4)
+    # 5. Kết luận & Những việc cần làm
+    _add_heading(doc, "5. Kết Luận & Những Việc Cần Làm", level=1)
+    _add_styled_table(
+        doc,
+        ["Hành động ưu tiên", "Người phụ trách", "Thời hạn", "Kết quả mong đợi / Tiêu chí chốt"],
+        [
+            [
+                "1. Kiểm tra log thanh toán (IAP/Billing) của 123 user_id VIP vùng 37.293-37.433 ở Nhóm A",
+                "Data Engineering & Payment Ops",
+                "Trong 48 giờ tới",
+                "Xác định 123 VIP là đơn hàng thật hay lỗi ghi nhận/tiền tệ",
+            ],
+            [
+                "2. Kiểm tra giao diện cửa hàng Nhóm B xem có vô tình ẩn hoặc giới hạn gói nạp > 4.000 hay không",
+                "Product Manager & Client Dev",
+                "Trong 3 ngày tới",
+                "Đảm bảo người chi tiêu lớn vẫn có gói nạp phù hợp ở cấu trúc giá B",
+            ],
+            [
+                "3. Triển khai giữ lại có kiểm soát (Holdout 10-15%) sau khi xử lý xong gói VIP",
+                "Growth & Product Analytics",
+                "Chu kỳ 1-2 tuần tiếp theo",
+                "Đo nhân quả sạch cả hai mục tiêu: giữ doanh thu VIP và nâng ARPU phổ thông",
+            ],
+        ],
+    )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -383,7 +430,7 @@ def build_vietnamese_docx(summary: dict[str, Any], figures_dir: Path, out_path: 
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    summary_path = root / "reports" / "outputs" / "ab_test_summary.json"
+    summary_path = root / "reports" / "outputs" / "metrics_summary.json"
     summary_data = json.loads(summary_path.read_text(encoding="utf-8"))
     saved = build_vietnamese_docx(
         summary_data,

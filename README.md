@@ -1,89 +1,90 @@
-# Gamelytics Mobile Analytics — A/B Test Forensics & Statistical Evaluation (Python / SciPy)
+# Gamelytics Mobile Analytics: Phân Tích Thử Nghiệm A/B & Dashboard Power BI
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-1E3A5F)
-![Engine](https://img.shields.io/badge/Stats-SciPy%20%2B%20Bootstrap-0F766E)
+![Engine](https://img.shields.io/badge/Engine-DuckDB%20SQL%20%2B%20SciPy-0F766E)
+![BI](https://img.shields.io/badge/Power%20BI-PBIP%20%2B%20TMDL%20%2B%20Mobile-2E75B6)
 ![QA](https://img.shields.io/badge/QA-Ruff%20%2B%20Pytest-4B7BEC)
 ![License](https://img.shields.io/badge/License-MIT-64748B)
 ![Author](https://img.shields.io/badge/Author-B%C3%B9i%20Nh%E1%BA%A5t%20Phong-1E3A5F)
 
-> **TL;DR:** Forensic A/B test evaluation across **404,770 unique mobile users** (`ab_test.csv`, 50/50 split, SRM `p = 0.375`). While Group B shows a nominal `+5.26%` ARPU lift (`26.75` vs `25.41`), it is **statistically inconclusive** (Welch `p = 0.533`, 5,000-resample Bootstrap 95% CI `[-3.05, +5.42]`) and suffers a **`-0.063 pp` conversion drop** (`p = 0.035`). Distribution forensics reveal that **123 whale payers (`37,293–37,433`) generate `89.4%` (`4,590,252`) of Group A's revenue**, whereas Group B lifts standard payers (`1,805` users) ~10x into `2,000–4,000` with zero whales above `4,000`. Built by **Bùi Nhất Phong** (`bnphongdata`).
+> **Tóm tắt:** Dự án đánh giá kết quả thử nghiệm A/B trên `404.770` người dùng game di động (`ab_test.csv`, chia nhóm cân bằng `49,93%` / `50,07%`, kiểm định SRM `p = 0,375`). Dù Nhóm B có ARPU cao hơn `+5,26%` (`26,75` so với `25,41`), chênh lệch này chưa đạt ý nghĩa thống kê (`Welch p = 0,533`, Bootstrap `5.000` lần `[-3,05; +5,42]`) và tỷ lệ chuyển đổi giảm `-0,063` điểm % (`p = 0,035`). Nguyên nhân cốt lõi là `123` tài khoản VIP (`37.293`–`37.433`) tạo ra `89,37%` doanh thu Nhóm A (`4.590.252`), còn Nhóm B nâng chi tiêu tệp phổ thông (`1.805` người) lên gấp gần 10 lần vào vùng `2.000`–`4.000` nhưng không có giao dịch trên `4.000`. Thực hiện bởi **Bùi Nhất Phong (`bnphongdata`)**.
 
-## Table of Contents
+## Mục Lục
 
-- [Executive Summary & Key Metrics](#executive-summary--key-metrics)
-- [Architecture & Analytical Workflow](#architecture--analytical-workflow)
-- [Data Quality & Reconciliation Summary](#data-quality--reconciliation-summary)
-- [Key Analytical Findings](#key-analytical-findings)
-- [Visual Analytics Gallery](#visual-analytics-gallery)
-- [Deliverables & Repository Structure](#deliverables--repository-structure)
-- [Quickstart & Reproduction](#quickstart--reproduction)
-- [Citation, Author & License](#citation-author--license)
+- [Tổng Quan Kết Quả & Chỉ Số Chính](#tổng-quan-kết-quả--chỉ-số-chính)
+- [Kiến Trúc Xử Lý & Đối Chiếu Số Liệu](#kiến-trúc-xử-lý--đối-chiếu-số-liệu)
+- [Kiểm Chứng Dữ Liệu & Độ Nhạy](#kiểm-chứng-dữ-liệu--độ-nhạy)
+- [Phát Hiện Trọng Tâm](#phát-hiện-trọng-tâm)
+- [Thư Viện Biểu Đồ Phân Tích](#thư-viện-biểu-đồ-phân-tích)
+- [Sản Phẩm Bàn Giao & Cấu Trúc Dự Án](#sản-phẩm-bàn-giao--cấu-trúc-dự-án)
+- [Hướng Dẫn Chạy Lại](#hướng-dẫn-chạy-lại)
+- [Tác Giả & Giấy Phép](#tác-giả--giấy-phép)
 
-## Executive Summary & Key Metrics
+## Tổng Quan Kết Quả & Chỉ Số Chính
 
-| Metric / Test | Group A (Control) | Group B (Test) | Delta (B - A) | Statistical Verdict |
+| Chỉ số / Kiểm định | Nhóm A (Đối chứng) | Nhóm B (Thử nghiệm) | Chênh lệch (`B - A`) | Đánh giá thống kê |
 |---|---:|---:|---:|---|
-| **Users (`n`)** | `202,103` (`49.93%`) | `202,667` (`50.07%`) | `+564` | SRM Chi-square `p = 0.375` (**PASS**) |
-| **Paying Users** | `1,928` (`1,805` std + `123` VIP) | `1,805` (`1,805` std + `0` VIP) | `-123` | Exact same standard payer count (`1,805`) |
-| **Conversion Rate (CR)** | `0.954%` (`[0.913%, 0.997%]`) | `0.891%` (`[0.851%, 0.932%]`) | `-0.063 pp` (`-6.64%`) | Two-prop `z = -2.11`, **`p = 0.035`** (Significant drop) |
-| **Total Revenue** | `5,136,189` | `5,421,603` | `+285,414` (`+5.56%`) | Equivalent to just **8 VIPs** (`37.3k` avg) |
-| **ARPU (All Users)** | `25.41` (`SD: 920.77`) | `26.75` (`SD: 287.32`) | `+1.34` (`+5.26%`) | Welch `p = 0.533`; Boot 95% CI `[-3.05, +5.42]` (**NS**) |
-| **ARPPU (Mean, Payers)** | `2,664.00` (`SD: 9,049.04`) | `3,003.66` (`SD: 572.62`) | `+339.66` (`+12.75%`) | Welch `p = 0.100`; Boot 95% CI `[-79.0, +747.7]` (**NS**) |
-| **ARPPU (Median / IQR)** | `311` (`IQR: 104`) | `3,022` (`IQR: 965`) | `+2,711` | Mann-Whitney `p < 0.001`, Cliff's `|δ| = 0.872` (**Large**) |
-| **Payer Gini Coefficient** | `0.841` (Extreme concentration) | `0.110` (Uniform band) | `-0.731` | `89.4%` of A revenue from `6.38%` of A payers |
+| Người dùng (`n`) | `202.103` (`49,93%`) | `202.667` (`50,07%`) | `+564` | SRM Chi-square `p = 0,375` (Đạt) |
+| Người trả phí | `1.928` (`1.805` phổ thông + `123` VIP) | `1.805` (`1.805` phổ thông + `0` VIP) | `-123` | Tệp phổ thông bằng nhau (`1.805`) |
+| Tỷ lệ chuyển đổi (CR) | `0,954%` | `0,891%` | `-0,063` điểm % (`-6,64%`) | `z = -2,11`, `p = 0,035` (Giảm có ý nghĩa) |
+| Tổng doanh thu | `5.136.189` | `5.421.603` | `+285.414` (`+5,56%`) | Tương đương giá trị của `8` VIP |
+| ARPU (Toàn bộ người dùng) | `25,41` (`SD: 920,77`) | `26,75` (`SD: 287,32`) | `+1,34` (`+5,26%`) | Welch `p = 0,533`; Boot CI `[-3,05; +5,42]` |
+| ARPPU (Trung bình người mua) | `2.664,00` (`SD: 9.049,04`) | `3.003,66` (`SD: 572,62`) | `+339,66` (`+12,75%`) | Welch `p = 0,100`; Boot CI `[-79,0; +747,7]` |
+| ARPPU (Trung vị / IQR) | `311` (`IQR: 104`) | `3.022` (`IQR: 965`) | `+2.711` | Mann-Whitney `p < 0,001`; `|delta| = 0,872` |
+| Hệ số Gini (Người trả phí) | `0,841` | `0,110` | `-0,731` | `89,37%` doanh thu A đến từ `6,38%` người mua |
 
-## Architecture & Analytical Workflow
+## Kiến Trúc Xử Lý & Đối Chiếu Số Liệu
 
 ```mermaid
 flowchart LR
-    A["Raw CSV (ab_test.csv, 404,770 rows)"] --> B["Defensive Audit (Nulls, Dups, SRM, Deciles)"]
-    B --> C["Parametric & Non-Parametric Tests (Welch, z-test, MWU, 5k Bootstrap)"]
-    C --> D["Bimodal & Concentration Forensics (Gini, Lorenz, 123-VIP Sensitivity)"]
-    D --> E["Outputs (JSON/CSV), 4x 200-DPI PNGs & Vietnamese Executive DOCX"]
+    A["Dữ liệu thô ab_test.csv (404.770 dòng)"] --> B["Làm sạch & kiểm tra SQL/Python (DuckDB + Pandas)"]
+    B --> C["Phân tích thống kê (Welch, z-test, MWU, 5.000 Bootstrap, FDR)"]
+    C --> D["Kiểm chứng chéo & Độ nhạy (Parquet + metrics_summary.json)"]
+    D --> E["Biểu đồ 200 DPI, Báo cáo Word/MD & Power BI (.pbip + Mobile)"]
 ```
 
-| Layer | Tooling | Rationale (Tier A Right-Sized) |
+| Thành phần | Công nghệ | Lý do lựa chọn |
 |---|---|---|
-| **Ingestion & Audit** | `pandas` + `numpy` | Single `4.35 MB` `;`-delimited CSV (`404,770` rows) fits cleanly in memory without distributed overhead |
-| **Statistical Engine** | `scipy.stats` + vectorized `numpy` | Exact SRM Chi-square, Wilson 95% CI, Welch t-test, Mann-Whitney U, Cliff's Delta, Gini, and 5,000-resample Bootstrap |
-| **Visuals & Executive Doc** | `matplotlib` + `python-docx` | 200-DPI colorblind-safe charts + concise Vietnamese executive `.docx` report |
-| **Quality Gate** | `pytest` + `ruff` | Automated reconciliation assertions and lint checks |
+| Làm sạch & Truy vấn SQL | `DuckDB` + `sql/` | Chạy trực tiếp truy vấn SQL trên CSV `404.770` dòng, xuất `ab_test_clean.parquet` và đối chiếu chéo `0` sai lệch với Python |
+| Thống kê chuyên sâu | `SciPy` + `NumPy` | Kiểm định SRM, Wilson CI, Welch t-test, Mann-Whitney U, Cliff's Delta, Gini và Bootstrap `5.000` lần |
+| Trực quan & Báo cáo | `Matplotlib` + `python-docx` | Xuất biểu đồ `200 DPI` và báo cáo Word tiếng Việt từ cùng nguồn `metrics_summary.json` |
+| BI Dashboard | Power BI `.pbip` (TMDL + PBIR) | Mô hình Star Schema `4` bảng, `25` DAX measures và `4` trang Desktop + Mobile |
 
-## Data Quality & Reconciliation Summary
+## Kiểm Chứng Dữ Liệu & Độ Nhạy
 
-| Gate | Verified Result | Status |
-|---|---|---|
-| Raw → Clean Row Count | `404,770` → `404,770` (`0` dropped) | PASS |
-| Unique `user_id` (`1..404,770`) | `404,770` (`0` duplicates, `0` cross-group) | PASS |
-| Null / Negative / Fractional Revenue | `0` nulls, `0` negative, `0` fractional | PASS |
-| Total Revenue Reconciliation | `545,937 (A Std) + 4,590,252 (A VIP) + 5,421,603 (B) == 10,557,792` | PASS |
+Toàn bộ tổng kiểm soát khớp `100%` giữa dữ liệu thô, `data/processed/ab_test_clean.parquet`, DuckDB SQL và Python (`404.770` dòng, `3.733` người trả phí, `10.557.792` tổng doanh thu, sai lệch giữa SQL và Python bằng `0,0`). Chi tiết tài liệu kỹ thuật:
 
-Full lineage details are documented in [docs/data_lineage_and_cleaning.md](docs/data_lineage_and_cleaning.md).
+- Yêu cầu nghiệp vụ & giả thuyết: [docs/business_requirements.md](docs/business_requirements.md)
+- Từ điển dữ liệu: [docs/data_dictionary.md](docs/data_dictionary.md)
+- Báo cáo khám phá dữ liệu (EDA): [docs/eda_report.md](docs/eda_report.md)
+- Báo cáo làm sạch & đối chiếu: [docs/data_cleaning_report.md](docs/data_cleaning_report.md)
+- Kiểm chứng chéo & độ nhạy: [docs/validation_and_sensitivity.md](docs/validation_and_sensitivity.md)
+- Tài liệu thiết kế Power BI: [docs/dashboard_documentation.md](docs/dashboard_documentation.md)
 
-## Key Analytical Findings
+## Phát Hiện Trọng Tâm
 
-1. **Randomization is Healthy (No SRM, No ID Bias):** Traffic split is `49.93%` vs `50.07%` (`p = 0.375`), balanced uniformly across all 10 `user_id` deciles (`p = 0.374`). The `123` Group A VIPs appear across every decile (`4–21` per decile, `p = 0.055`), ruling out a single corrupted ID batch.
-2. **Group A Splits Across an Absolute Chasm (`401` to `37,292`):** `1,805` Group A payers spent `200–400` (`545,937`, `10.6%` of A revenue), while `123` VIPs spent `37,293–37,433` (`4,590,252`, `89.4%` of A revenue). Zero Group A users spent between `401` and `37,292`.
-3. **Group B Lifts Standard Payers ~10x but Loses All `37k` VIPs:** Group B has `1,805` payers spending uniformly between `2,000` and `4,000` (`Median = 3,022`, `Gini = 0.110`), generating `5,421,603` (`+4,875,666` vs Group A's standard tier). However, Group B recorded `0` transactions above `4,000`.
-4. **Conclusion Flips Completely Under Sensitivity Check:** Excluding Group A's `123` VIPs turns conversion rates identical (`0.894%` vs `0.891%`, `p = 0.918`) and makes Group B win ARPU by `+889.7%` (`26.75` vs `2.70`, `p < 1e-300`). Conversely, if the `123` VIPs represent genuine high-tier purchases, just **8 additional VIPs** in Group A erase Group B's entire `+285,414` lead.
+1. **Ngẫu nhiên hóa đạt chuẩn trên toàn dải ID:** Tỷ lệ chia nhóm `49,93%` / `50,07%` cân bằng đồng đều qua `10` phân vị `user_id` (`p = 0,374`), không phân vị nào có khác biệt tỷ lệ chuyển đổi có ý nghĩa sau hiệu chỉnh FDR (`q-value` nhỏ nhất `0,579`). Nhóm `123` VIP cũng phân bố rải rác từ `4` đến `21` ca trên cả `10` phân vị (`p = 0,055`).
+2. **Khoảng trống chi tiêu tuyệt đối tại Nhóm A:** Nhóm A phân cực thành `1.805` người phổ thông (`200`–`400`, tạo `545.937`) và `123` VIP (`37.293`–`37.433`, tạo `4.590.252`), hoàn toàn không có giao dịch nào từ `401` đến `37.292`.
+3. **Đánh đổi giữa phân khúc phổ thông và phân khúc VIP:** Nhóm B giữ nguyên `1.805` người trả phí phổ thông nhưng tăng mức chi tiêu lên `2.000`–`4.000` (`5.421.603`, trung vị `3.022`, `Gini = 0,110`), song không ghi nhận giao dịch nào trên `4.000`.
+4. **Kết luận phụ thuộc vào xác minh `123` VIP:** Nếu loại bỏ `123` VIP ở A, tỷ lệ chuyển đổi 2 nhóm hòa nhau (`0,894%` vs `0,891%`, `p = 0,918`) và Nhóm B tăng ARPU tới `+889,7%` (`26,75` so với `2,70`, `p < 0,001`). Ngược lại, nếu `123` VIP là giao dịch thật, triển khai mù quáng Nhóm B tiềm ẩn rủi ro mất nhóm khách chi lớn.
 
-## Visual Analytics Gallery
+## Thư Viện Biểu Đồ Phân Tích
 
-| KPI & Conversion Overview | Bimodal Payer Chasm (`401–37,292` Gap) |
+| Tổng quan ARPU & Tỷ lệ chuyển đổi | Phân cực chi tiêu 2 thái cực ở Nhóm A |
 |---|---|
-| ![Comparison of ARPU with 5,000-resample Bootstrap CI and Paying Conversion Rate with Wilson 95% CI between Group A and Group B](reports/figures/fig1_kpi_and_conversion.png) | ![Log-scale histogram exposing Group A bimodal split between 200-400 standard payers and 37,293-37,433 whales versus Group B 2,000-4,000 payers](reports/figures/fig2_payer_bimodal_chasm.png) |
-| **Lorenz Inequality & Revenue Mix** | **Whale Sensitivity & `user_id` Decile Balance** |
-| ![Lorenz concentration curve showing Gini 0.841 in Group A vs 0.110 in Group B alongside stacked revenue contribution by payer tier](reports/figures/fig3_lorenz_and_revenue_mix.png) | ![Sensitivity comparison of ARPU with and without 123 Group A whales plus decile-level traffic and whale uniformity check](reports/figures/fig4_sensitivity_and_deciles.png) |
+| ![Biểu đồ so sánh ARPU với khoảng tin cậy Bootstrap và tỷ lệ chuyển đổi với khoảng tin cậy Wilson giữa Nhóm A và Nhóm B](reports/figures/fig1_kpi_and_conversion.png) | ![Biểu đồ phân bố chi tiêu người trả phí theo thang logarit cho thấy khoảng trống từ 401 đến 37.292 ở Nhóm A và phân khúc 2.000 đến 4.000 ở Nhóm B](reports/figures/fig2_payer_bimodal_chasm.png) |
+| **Đường cong Lorenz & Cơ cấu doanh thu** | **Độ nhạy loại VIP & Phân vị user_id** |
+| ![Đường cong Lorenz thể hiện hệ số Gini 0,841 ở Nhóm A so với 0,110 ở Nhóm B kèm biểu đồ đóng góp doanh thu theo phân khúc](reports/figures/fig3_lorenz_and_revenue_mix.png) | ![Biểu đồ so sánh ARPU khi giữ hoặc loại 123 VIP ở Nhóm A và kiểm tra độ cân bằng qua 10 phân vị user_id](reports/figures/fig4_sensitivity_and_deciles.png) |
 
-## Deliverables & Repository Structure
+## Sản Phẩm Bàn Giao & Cấu Trúc Dự Án
 
-- **Power BI Desktop & Mobile Dashboard (`.pbip` + TMDL + PBIR):** [GamelyticsAB.pbip](bi/powerbi_project/GamelyticsAB.pbip) (`NavyIceBentoTheme`, `BottomRight` drop shadows, 4 pages including dedicated `Giao diện Mobile` + 49 native `mobile.json` phone layouts, Star Schema Gold CSVs in `bi/powerbi_project/data/`)
-- **Vietnamese Executive Report:** [reports/Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx](reports/Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx)
-- **Machine-Readable Audit & Summary:** [reports/outputs/ab_test_summary.json](reports/outputs/ab_test_summary.json), [reports/outputs/data_quality_audit.json](reports/outputs/data_quality_audit.json), [reports/outputs/segment_summary.csv](reports/outputs/segment_summary.csv), [reports/outputs/uid_decile_diagnostics.csv](reports/outputs/uid_decile_diagnostics.csv)
-- **Lineage Log:** [docs/data_lineage_and_cleaning.md](docs/data_lineage_and_cleaning.md)
+- **Dashboard Power BI (Desktop + Mobile):** [GamelyticsAB.pbip](bi/powerbi_project/GamelyticsAB.pbip) (`4` trang, theme `NavyIceBentoTheme`, `49` layout `mobile.json`)
+- **Báo cáo phân tích Tiếng Việt:** [Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx](reports/Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx) và [Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.md](reports/Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.md)
+- **Số liệu tổng hợp & Dữ liệu sạch:** [metrics_summary.json](reports/outputs/metrics_summary.json), [data_quality_audit.json](reports/outputs/data_quality_audit.json), [segment_summary.csv](reports/outputs/segment_summary.csv), [uid_decile_diagnostics.csv](reports/outputs/uid_decile_diagnostics.csv)
+- **Truy vấn SQL chuẩn hóa:** [01_exploration.sql](sql/01_exploration.sql), [02_cleaning.sql](sql/02_cleaning.sql), [03_analysis.sql](sql/03_analysis.sql)
 
 <details>
-<summary>Repository Tree</summary>
+<summary>Cây thư mục dự án</summary>
 
 ```text
 ├── ab_test.csv
@@ -93,24 +94,37 @@ Full lineage details are documented in [docs/data_lineage_and_cleaning.md](docs/
 │       ├── GamelyticsAB.pbip
 │       ├── GamelyticsAB.SemanticModel/ (TMDL)
 │       └── GamelyticsAB.Report/ (PBIR 2.0.0 + 49 mobile.json)
+├── data/
+│   └── processed/
+│       └── ab_test_clean.parquet
 ├── docs/
-│   └── data_lineage_and_cleaning.md
+│   ├── business_requirements.md
+│   ├── dashboard_documentation.md
+│   ├── data_cleaning_report.md
+│   ├── data_dictionary.md
+│   ├── eda_report.md
+│   └── validation_and_sensitivity.md
 ├── LICENSE
 ├── pyproject.toml
 ├── README.md
 ├── reports/
 │   ├── Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.docx
+│   ├── Bao_Cao_Phan_Tich_AB_Test_Gamelytics_VI.md
 │   ├── figures/
 │   │   ├── fig1_kpi_and_conversion.png
 │   │   ├── fig2_payer_bimodal_chasm.png
 │   │   ├── fig3_lorenz_and_revenue_mix.png
 │   │   └── fig4_sensitivity_and_deciles.png
 │   └── outputs/
-│       ├── ab_test_summary.json
 │       ├── data_quality_audit.json
+│       ├── metrics_summary.json
 │       ├── segment_summary.csv
 │       └── uid_decile_diagnostics.csv
 ├── run_all.py
+├── sql/
+│   ├── 01_exploration.sql
+│   ├── 02_cleaning.sql
+│   └── 03_analysis.sql
 ├── src/
 │   └── gamelytics_ab/
 │       ├── __init__.py
@@ -128,7 +142,7 @@ Full lineage details are documented in [docs/data_lineage_and_cleaning.md](docs/
 
 </details>
 
-## Quickstart & Reproduction
+## Hướng Dẫn Chạy Lại
 
 ```bash
 uv sync --dev
@@ -138,8 +152,8 @@ uv run pytest -v
 uv run ruff check src tests run_all.py
 ```
 
-## Citation, Author & License
+## Tác Giả & Giấy Phép
 
-- **Author:** **Bùi Nhất Phong** (`@bnphongdata`)
-- **Dataset:** Gamelytics Mobile Analytics (`ab_test.csv`, `n = 404,770`)
-- **License:** [MIT License](LICENSE)
+- **Tác giả:** **Bùi Nhất Phong** (`@bnphongdata`)
+- **Dữ liệu:** Gamelytics Mobile Analytics (`ab_test.csv`, `n = 404.770`)
+- **Giấy phép:** [MIT License](LICENSE)
